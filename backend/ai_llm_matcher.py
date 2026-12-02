@@ -20,7 +20,7 @@ router = APIRouter(tags=["ai-match"])
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "materials.json"
 API_BASE = "https" + "://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODELS = [
-    "gemini-2.5-flash",
+    "gemini-3.6-flash",
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
 ]

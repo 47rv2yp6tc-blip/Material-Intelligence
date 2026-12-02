@@ -53,13 +53,24 @@ def create_app(
 ) -> FastAPI:
     """Create and configure a FastAPI app bound to the specified SQLite DB path."""
 
-    @asynccontextmanager
-    async def lifespan(application: FastAPI):
+    _initialized_dbs: set[str] = set()
+
+    def _ensure_db_ready(application: FastAPI) -> None:
+        target = Path(application.state.db_path)
+        db_key = str(target)
+        if db_key in _initialized_dbs and target.exists():
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
         seed_from_materials_json(
-            db_path=application.state.db_path,
+            db_path=target,
             seed_path=application.state.seed_path,
             actor="startup_init",
         )
+        _initialized_dbs.add(db_key)
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        _ensure_db_ready(application)
         yield
 
     application = FastAPI(
@@ -73,6 +84,12 @@ def create_app(
     application.state.backup_dir = Path(backup_dir)
     application.state.seed_path = Path(seed_path)
     application.state.api_auth = get_api_auth_config()
+
+    @application.middleware("http")
+    async def ensure_db_initialized_middleware(request: Request, call_next):
+        if request.url.path.startswith("/api/"):
+            _ensure_db_ready(request.app)
+        return await call_next(request)
 
     @application.get("/api/health")
     def health_check(request: Request) -> dict[str, Any]:

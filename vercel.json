@@ -17,7 +17,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 30,
-      "includeFiles": "data/**"
+      "includeFiles": "{data/**,backend/**}"
     }
   }
 }
