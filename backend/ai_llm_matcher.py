@@ -7,7 +7,6 @@ import json
 import os
 import re
 import ssl
-import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -26,8 +25,9 @@ DATA_PATH = SEED_MATERIALS_PATH if SEED_MATERIALS_PATH.exists() else (
 API_BASE = "https" + "://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODELS = [
     "gemini-3.8-flash",
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.6-flash",
 ]
 
 
@@ -181,7 +181,7 @@ def _http_sync(
     url: str,
     api_key: str,
     body: dict[str, Any] | None = None,
-    timeout: float = 15.0,
+    timeout: float = 12.0,
 ) -> tuple[int, str]:
     headers = {"x-goog-api-key": api_key}
     data_bytes = None
@@ -203,7 +203,7 @@ def _http_sync(
         return e.code, e.read().decode("utf-8", errors="replace")
 
 
-def _discover_flash_models(api_key: str, timeout: float = 5.0) -> list[str]:
+def _discover_available_models(api_key: str, timeout: float = 4.0) -> list[str]:
     status, text = _http_sync(f"{API_BASE}/models", api_key, body=None, timeout=timeout)
     if status != 200:
         return []
@@ -214,12 +214,78 @@ def _discover_flash_models(api_key: str, timeout: float = 5.0) -> list[str]:
         raw_name = str(m.get("name") or "")
         short = raw_name.removeprefix("models/")
         lower = short.lower()
-        if "generateContent" in methods and "flash" in lower and not any(
-            skip in lower for skip in ("image", "audio", "tts", "live", "embedding")
-        ):
+        if "generateContent" not in methods:
+            continue
+        if any(skip in lower for skip in ("image", "audio", "tts", "live", "embedding", "2.5", "2.0", "1.5")):
+            continue
+        if "flash" in lower or "pro" in lower or "gemma-3-27b" in lower:
             found.append(short)
     found.sort(reverse=True)
     return found
+
+
+async def _call_single_model(
+    model_id: str,
+    api_key: str,
+    system_instruction: str,
+    user_prompt: str,
+    query: str,
+    materials: list[dict[str, Any]],
+    timeout: float = 12.0,
+) -> tuple[dict[str, Any] | None, str]:
+    url = f"{API_BASE}/models/{model_id}:generateContent"
+    lower = model_id.lower()
+    is_gemma = "gemma" in lower
+    is_lite = "lite" in lower
+
+    if is_gemma:
+        body: dict[str, Any] = {
+            "contents": [{"role": "user", "parts": [{"text": f"{system_instruction}\n\n{user_prompt}"}]}],
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1200},
+        }
+    else:
+        gen_cfg: dict[str, Any] = {
+            "temperature": 0.1,
+            "maxOutputTokens": 1200,
+            "responseMimeType": "application/json",
+        }
+        if not is_lite:
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+        body = {
+            "systemInstruction": {"parts": [{"text": system_instruction}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": gen_cfg,
+        }
+
+    try:
+        status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, timeout)
+
+        # 若該模型不支援 thinkingConfig 或 responseMimeType 導致 400，移除選用參數後立即重試一次
+        if status_code == 400 and not is_gemma:
+            cfg = body.get("generationConfig")
+            if isinstance(cfg, dict) and ("thinkingConfig" in cfg or "responseMimeType" in cfg):
+                cfg.pop("thinkingConfig", None)
+                status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, timeout)
+
+        if status_code != 200:
+            return None, f"{model_id} HTTP {status_code}"
+
+        data = json.loads(resp_text)
+        candidates = data.get("candidates") or []
+        parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
+        raw_text = "".join(str(p.get("text") or "") for p in parts)
+        parsed = _extract_json_payload(raw_text)
+        validated = _enforce_zero_hallucination_guardrails(query, parsed, materials)
+
+        if validated["recommendations"]:
+            return {
+                "engine": "gemini-llm",
+                "model": model_id,
+                **validated,
+            }, ""
+        return None, f"{model_id} empty-recommendations"
+    except Exception as exc:
+        return None, f"{model_id} {type(exc).__name__}"
 
 
 @router.get("/api/ai-match/status")
@@ -260,89 +326,55 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         '"score":85,"status":"recommended or blocked","key_specs":"real TDS values","rationale":"concise reason","missing_warnings":[]}]}\n'
         "Return top 4 recommended and up to 2 blocked materials."
     )
-
     user_prompt = f"OEM TDS DATABASE:\n{tds_context}\n\nUSER REQUEST:\n{query}"
 
-    custom_model = os.getenv("GEMINI_MODEL", "").strip()
-    model_candidates: list[str] = []
-    for candidate in ([custom_model] if custom_model else []) + DEFAULT_MODELS:
-        if candidate and candidate not in model_candidates:
-            model_candidates.append(candidate)
-
-    deadline = time.monotonic() + 45.0
-    tried: set[str] = set()
+    primary_model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_MODELS[0]
     errors_summary: list[str] = []
-    discovered_added = False
 
-    idx = 0
-    while idx < len(model_candidates):
-        remaining = deadline - time.monotonic()
-        if remaining < 3.5:
-            errors_summary.append("time-budget-reached")
-            break
+    # 1. 優先嘗試主力旗艦模型（gemini-3.8-flash）
+    result, err = await _call_single_model(
+        primary_model, api_key, system_instruction, user_prompt, query, materials, timeout=11.0
+    )
+    if result is not None:
+        return result
+    errors_summary.append(err)
 
-        model_id = model_candidates[idx]
-        idx += 1
-        if model_id in tried:
-            continue
-        tried.add(model_id)
+    # 2. 若主力模型暫時 503 高負載，立即探索可用模型並跨不同容量池（Lite / Pro / 備援 Flash）並行競速
+    discovered = await asyncio.to_thread(_discover_available_models, api_key, 4.0)
+    pool_candidates = [m for m in (DEFAULT_MODELS + discovered) if m != primary_model]
 
-        url = f"{API_BASE}/models/{model_id}:generateContent"
-        gen_cfg: dict[str, Any] = {
-            "temperature": 0.1,
-            "maxOutputTokens": 1200,
-            "responseMimeType": "application/json",
-            "thinkingConfig": {"thinkingBudget": 0},
-        }
-        body = {
-            "systemInstruction": {"parts": [{"text": system_instruction}]},
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": gen_cfg,
-        }
+    hedge_models: list[str] = []
+    for predicate in (
+        lambda m: "lite" in m.lower() and "omni" not in m.lower(),
+        lambda m: "pro" in m.lower(),
+        lambda m: "flash" in m.lower() and "lite" not in m.lower() and "omni" not in m.lower(),
+        lambda m: "gemma-3-27b" in m.lower() or "lite" in m.lower(),
+    ):
+        for cand in pool_candidates:
+            if cand not in hedge_models and predicate(cand):
+                hedge_models.append(cand)
+                break
 
+    if hedge_models:
+        tasks = [
+            asyncio.create_task(
+                _call_single_model(m_id, api_key, system_instruction, user_prompt, query, materials, timeout=14.0)
+            )
+            for m_id in hedge_models
+        ]
         try:
-            call_timeout = min(15.0, remaining)
-            status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, call_timeout)
-
-            # 遇到 503 暫時高負載或 429 速率限制時，短暫等待 0.8 秒立即重試一次
-            if status_code in (429, 503) and (deadline - time.monotonic()) > 5.0:
-                await asyncio.sleep(0.8)
-                status_code, resp_text = await asyncio.to_thread(
-                    _http_sync, url, api_key, body, min(15.0, deadline - time.monotonic())
-                )
-
-            # 若模型不支援 thinkingConfig 參數，移除後立即重試
-            if status_code == 400 and "thinking" in resp_text.lower() and (deadline - time.monotonic()) > 4.0:
-                del gen_cfg["thinkingConfig"]
-                status_code, resp_text = await asyncio.to_thread(
-                    _http_sync, url, api_key, body, min(15.0, deadline - time.monotonic())
-                )
-
-            if status_code != 200:
-                errors_summary.append(f"{model_id} HTTP {status_code}")
-                if not discovered_added and (deadline - time.monotonic()) > 8.0:
-                    discovered_added = True
-                    for d_model in await asyncio.to_thread(_discover_flash_models, api_key, 5.0):
-                        if d_model not in tried and d_model not in model_candidates:
-                            model_candidates.append(d_model)
-                continue
-
-            data = json.loads(resp_text)
-            candidates = data.get("candidates") or []
-            parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
-            raw_text = "".join(str(p.get("text") or "") for p in parts)
-            parsed = _extract_json_payload(raw_text)
-            validated = _enforce_zero_hallucination_guardrails(query, parsed, materials)
-
-            if validated["recommendations"]:
-                return {
-                    "engine": "gemini-llm",
-                    "model": model_id,
-                    **validated,
-                }
-            errors_summary.append(f"{model_id} empty-recommendations")
-        except Exception as exc:
-            errors_summary.append(f"{model_id} {type(exc).__name__}")
+            for finished in asyncio.as_completed(tasks):
+                res, h_err = await finished
+                if res is not None:
+                    for t in tasks:
+                        if not t.done():
+                            t.cancel()
+                    return res
+                errors_summary.append(h_err)
+        finally:
+            for t in tasks:
+                if not t.done():
+                    t.cancel()
 
     detail = " / ".join(errors_summary) if errors_summary else "upstream unavailable"
     return {
