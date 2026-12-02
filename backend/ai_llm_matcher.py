@@ -7,6 +7,7 @@ import json
 import os
 import re
 import ssl
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -15,9 +16,13 @@ from typing import Any
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
+from .config import SEED_MATERIALS_PATH
+
 router = APIRouter(tags=["ai-match"])
 
-DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "materials.json"
+DATA_PATH = SEED_MATERIALS_PATH if SEED_MATERIALS_PATH.exists() else (
+    Path(__file__).resolve().parent.parent / "data" / "materials.json"
+)
 API_BASE = "https" + "://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODELS = [
     "gemini-3.6-flash",
@@ -111,7 +116,9 @@ def _enforce_zero_hallucination_guardrails(
     materials: list[dict[str, Any]],
 ) -> dict[str, Any]:
     valid_by_id = {str(m.get("id", "")).upper(): m for m in materials if m.get("id")}
-    is_food_query = bool(re.search(r"食品|食安|餐具|餐盒|水壺|杯|飲料|包裝|food|fda|eu\s*10/2011|contact", query, re.I))
+    is_food_query = bool(
+        re.search(r"食品|食物|餐具|餐盒|水壺|便當|容器|food|fda|eu\s*10/2011|contact", query, re.I)
+    )
 
     safe_recs: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
@@ -135,7 +142,10 @@ def _enforce_zero_hallucination_guardrails(
             status = "blocked"
             score = 0
             if "紅燈" not in rationale and "禁止" not in rationale:
-                rationale = "【系統硬性法規紅燈攔截】Borealis Borcycle™ rPP 為工業級消費後再生料，原廠 TDS 明確禁止用於食品、飲料與飲用水接觸。"
+                rationale = (
+                    "【系統硬性法規攔截】Borealis Borcycle™ rPP 為工業級消費後再生料，"
+                    "原廠 TDS 明確禁止用於食品、餐具與飲用水接觸。"
+                )
 
         safe_recs.append(
             {
@@ -154,7 +164,7 @@ def _enforce_zero_hallucination_guardrails(
     if is_food_query and not any("rPP" in rf or "Borcycle" in rf for rf in red_flags):
         red_flags.insert(
             0,
-            "法規紅燈攔截（rPP）：Borealis Borcycle™ 工業再生聚丙烯未具食品接觸認證且原廠禁止用於食安場景，已強制排除。",
+            "法規紅燈攔截（rPP）：Borealis Borcycle™ 工業再生料未通過食品接觸認證，原廠禁止用於食品場景，已強制排除。",
         )
 
     safe_recs.sort(key=lambda r: (r["status"] == "blocked", -r["score"]))
@@ -171,7 +181,7 @@ def _http_sync(
     url: str,
     api_key: str,
     body: dict[str, Any] | None = None,
-    timeout: float = 25.0,
+    timeout: float = 16.0,
 ) -> tuple[int, str]:
     headers = {"x-goog-api-key": api_key}
     data_bytes = None
@@ -193,8 +203,8 @@ def _http_sync(
         return e.code, e.read().decode("utf-8", errors="replace")
 
 
-def _discover_flash_models(api_key: str) -> list[str]:
-    status, text = _http_sync(f"{API_BASE}/models", api_key, body=None, timeout=10.0)
+def _discover_flash_models(api_key: str, timeout: float = 6.0) -> list[str]:
+    status, text = _http_sync(f"{API_BASE}/models", api_key, body=None, timeout=timeout)
     if status != 200:
         return []
     data = json.loads(text)
@@ -258,12 +268,19 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         if candidate and candidate not in model_candidates:
             model_candidates.append(candidate)
 
+    # 預留充足緩衝給 Vercel maxDuration=60，絕不讓上游模型重試卡死觸發 504 Timeout
+    deadline = time.monotonic() + 45.0
     tried: set[str] = set()
     last_error = "Unknown LLM error"
     discovered_added = False
 
     idx = 0
     while idx < len(model_candidates):
+        remaining = deadline - time.monotonic()
+        if remaining < 4.0:
+            last_error = f"Total time budget reached ({last_error})"
+            break
+
         model_id = model_candidates[idx]
         idx += 1
         if model_id in tried:
@@ -273,7 +290,7 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         url = f"{API_BASE}/models/{model_id}:generateContent"
         gen_cfg: dict[str, Any] = {
             "temperature": 0.1,
-            "maxOutputTokens": 1400,
+            "maxOutputTokens": 1200,
             "responseMimeType": "application/json",
             "thinkingConfig": {"thinkingBudget": 0},
         }
@@ -284,18 +301,22 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         }
 
         try:
-            status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, 25.0)
+            call_timeout = min(18.0, remaining)
+            status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, call_timeout)
 
-            # 若該模型不支援 thinkingConfig 參數，移除後立即重試一次
             if status_code == 400 and "thinking" in resp_text.lower():
-                del gen_cfg["thinkingConfig"]
-                status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, 25.0)
+                remaining_retry = deadline - time.monotonic()
+                if remaining_retry >= 4.0:
+                    del gen_cfg["thinkingConfig"]
+                    status_code, resp_text = await asyncio.to_thread(
+                        _http_sync, url, api_key, body, min(18.0, remaining_retry)
+                    )
 
             if status_code != 200:
                 last_error = f"{model_id} HTTP {status_code}: {resp_text[:160]}"
-                if not discovered_added:
+                if not discovered_added and (deadline - time.monotonic()) > 8.0:
                     discovered_added = True
-                    for d_model in await asyncio.to_thread(_discover_flash_models, api_key):
+                    for d_model in await asyncio.to_thread(_discover_flash_models, api_key, 5.0):
                         if d_model not in tried and d_model not in model_candidates:
                             model_candidates.append(d_model)
                 continue
@@ -319,5 +340,5 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
 
     return {
         "engine": "fallback",
-        "reason": f"AI 模型暫時無法連線（{last_error}），已自動切換為本地真實 TDS 引擎。",
+        "reason": f"AI 模型暫時無法回應（{last_error}），已自動切換為本地真實 TDS 引擎。",
     }
