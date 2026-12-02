@@ -120,6 +120,98 @@
 
     </main>
 
+    <!-- Supplemental Data Submission Modal -->
+    <div id="supplementModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="supplementModalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="supplementModalTitle">補充實測資料（送交人工審核佇列）</h2>
+                <button type="button" id="closeSupplementModal" class="modal-close-btn" aria-label="Close">✕</button>
+            </div>
+            <p class="modal-subtitle">
+                依資料治理規範，補充的實測資料會先進入 <code>review_queue</code>，須經人工核准後才會寫入正式資料庫。
+            </p>
+            <form id="supplementForm" class="supplement-form">
+                <input type="hidden" id="supGradeRecordId">
+                <div class="form-row-2">
+                    <div class="form-field">
+                        <label for="supMaterialId">Material ID</label>
+                        <input type="text" id="supMaterialId" readonly>
+                    </div>
+                    <div class="form-field">
+                        <label for="supGradeName">Commercial Grade (選填)</label>
+                        <input type="text" id="supGradeName" placeholder="例如：Tairilin 3842 或通用牌號">
+                    </div>
+                </div>
+                <div class="form-row-2">
+                    <div class="form-field">
+                        <label for="supCategory">Category</label>
+                        <select id="supCategory" required>
+                            <option value="mechanical">mechanical</option>
+                            <option value="thermal">thermal</option>
+                            <option value="physical">physical</option>
+                            <option value="processing">processing</option>
+                            <option value="sustainability">sustainability</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="supPropertyKey">Property Key</label>
+                        <input type="text" id="supPropertyKey" required>
+                    </div>
+                </div>
+                <div class="form-row-2">
+                    <div class="form-field">
+                        <label for="supValue">實測數值 (Value) *</label>
+                        <input type="number" step="any" id="supValue" required placeholder="例如：165">
+                    </div>
+                    <div class="form-field">
+                        <label for="supUnit">原始單位 (Unit) *</label>
+                        <input type="text" id="supUnit" required placeholder="例如：°C / % / MPa">
+                    </div>
+                </div>
+                <div class="form-row-2">
+                    <div class="form-field">
+                        <label for="supTestMethod">測試標準 (Test Method) *</label>
+                        <input type="text" id="supTestMethod" required placeholder="例如：ISO 11357-3">
+                    </div>
+                    <div class="form-field">
+                        <label for="supTestConditions">測試條件 (Test Conditions)</label>
+                        <input type="text" id="supTestConditions" placeholder="例如：10 °C/min, N2">
+                    </div>
+                </div>
+                <div class="form-row-2">
+                    <div class="form-field">
+                        <label for="supSourceUrl">原廠來源網址 (TDS URL) *</label>
+                        <input type="url" id="supSourceUrl" required placeholder="https://...">
+                    </div>
+                    <div class="form-field">
+                        <label for="supConfidence">可信度等級 (Confidence)</label>
+                        <select id="supConfidence">
+                            <option value="A">A — 原廠正式技術文件 (TDS)</option>
+                            <option value="B">B — 同儕審查或標準資料庫</option>
+                            <option value="C">C — 次級技術資料</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label for="supSourceTitle">來源文件標題 (Source Title)</label>
+                    <input type="text" id="supSourceTitle" placeholder="例如：Manufacturer Technical Data Sheet">
+                </div>
+                <div class="form-field">
+                    <label for="supApiToken">API Bearer Token（送交 /api/review-queue 驗證金鑰）</label>
+                    <input type="password" id="supApiToken" placeholder="輸入 Submitter / Reviewer / Admin Key（將暫存於此分頁）">
+                </div>
+
+                <div id="supError" class="sup-banner sup-error hidden" role="alert"></div>
+                <div id="supSuccess" class="sup-banner sup-success hidden" role="status"></div>
+
+                <div class="modal-actions">
+                    <button type="button" id="cancelSupplementBtn" class="btn-secondary-outline">取消</button>
+                    <button type="submit" id="submitSupplementBtn" class="btn-primary-solid">送出審核提案</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="material.js"></script>
 
 </body>

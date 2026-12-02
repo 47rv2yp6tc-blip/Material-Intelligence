@@ -26,6 +26,26 @@ const propertyCategories = [
     }
 ];
 
+const CORE_EXPECTED_BY_CATEGORY = {
+    mechanical: ["tensile_strength", "elongation_at_break"],
+    thermal: ["melting_temperature", "heat_deflection_temperature"],
+    physical: ["density"],
+    processing: [],
+    sustainability: ["pcr_content"]
+};
+
+const DEFAULT_UNIT_BY_KEY = {
+    melting_temperature: "°C",
+    heat_deflection_temperature: "°C",
+    tensile_strength: "MPa",
+    elongation_at_break: "%",
+    density: "g/cm3",
+    bulk_density: "g/cm3",
+    pcr_content: "%"
+};
+
+let currentMaterial = null;
+
 function isRecommendedCondition(item) {
     if (!item || typeof item !== "object") {
         return false;
@@ -140,6 +160,8 @@ async function loadMaterialDetails() {
             return;
         }
 
+        currentMaterial = material;
+
         const displayId = material.id || "Unknown";
         const displayType = material.type || "Unknown";
 
@@ -169,9 +191,9 @@ async function loadMaterialDetails() {
         document.getElementById("infoProcess").textContent =
             material.recycling_process || "Not applicable";
 
-        displayProperties(material.typical_data || {}, "typicalContainer");
+        displayProperties(material.typical_data || {}, "typicalContainer", { showMissingAudit: false });
 
-        displayProperties(material.properties || {}, "propertyContainer");
+        displayProperties(material.properties || {}, "propertyContainer", { showMissingAudit: true });
 
         displayGradeCards(Array.isArray(material.grade_records) ? material.grade_records : []);
 
@@ -188,7 +210,37 @@ async function loadMaterialDetails() {
 }
 
 
-function displayProperties(properties, containerId) {
+function needsSupplementalData(propValue) {
+    if (!propValue || typeof propValue !== "object") {
+        return true;
+    }
+    const ver = String(propValue.verification_status || "").trim();
+    const ds = String(propValue.data_status || "").trim().toLowerCase();
+    if (ver === "Missing" || ver === "Unverified" || ver === "AI Estimated" || ds.includes("missing")) {
+        return true;
+    }
+    return formatValue(propValue) === "Data unavailable";
+}
+
+function createSupplementButton({ materialId, grade, gradeRecordId, category, propertyKey }) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "supplement-btn";
+    btn.textContent = "補充實測資料";
+    btn.addEventListener("click", () => {
+        openSupplementModal({
+            materialId: materialId || currentMaterial?.id || "",
+            grade: grade || "",
+            gradeRecordId: gradeRecordId ?? null,
+            category: category || "mechanical",
+            propertyKey: propertyKey || ""
+        });
+    });
+    return btn;
+}
+
+function displayProperties(properties, containerId, options = {}) {
+    const { showMissingAudit = false } = options;
 
     const container = document.getElementById(containerId);
 
@@ -220,7 +272,10 @@ function displayProperties(properties, containerId) {
             ? Object.entries(rawCategoryData).filter(([, value]) => !isRecommendedCondition(value))
             : [];
 
-        if (categoryEntries.length === 0) {
+        const recordedKeys = new Set(categoryEntries.map(([k]) => k));
+        const expectedKeys = showMissingAudit ? (CORE_EXPECTED_BY_CATEGORY[category.id] || []) : [];
+
+        if (categoryEntries.length === 0 && expectedKeys.length === 0) {
 
             content.textContent =
                 "No verified data available yet.";
@@ -229,14 +284,59 @@ function displayProperties(properties, containerId) {
 
             categoryEntries.forEach(([key, value]) => {
 
-                const item = document.createElement("p");
-                const isAi = value && typeof value === "object" && value.verification_status === "AI Estimated";
+                const rowDiv = document.createElement("div");
+                rowDiv.className = "prop-item-row";
+
+                const textSpan = document.createElement("span");
+                const verStatus = value && typeof value === "object" ? value.verification_status : "";
                 const labelText = `${formatLabel(key)}: ${formatValue(value)}`;
+                textSpan.textContent = verStatus === "AI Estimated"
+                    ? `${labelText} [AI Estimated]`
+                    : (verStatus === "Unverified" ? `${labelText} [Unverified]` : labelText);
+                rowDiv.appendChild(textSpan);
 
-                item.textContent = isAi ? `${labelText} [AI Estimated]` : labelText;
+                if (needsSupplementalData(value)) {
+                    rowDiv.appendChild(createSupplementButton({
+                        materialId: currentMaterial?.id,
+                        grade: "",
+                        gradeRecordId: null,
+                        category: category.id,
+                        propertyKey: key
+                    }));
+                }
 
-                content.appendChild(item);
+                content.appendChild(rowDiv);
 
+            });
+
+            expectedKeys.forEach(expectedKey => {
+                if (recordedKeys.has(expectedKey)) {
+                    return;
+                }
+                if (expectedKey === "pcr_content" && String(currentMaterial?.type || "").toLowerCase() !== "recycled") {
+                    return;
+                }
+
+                const rowDiv = document.createElement("div");
+                rowDiv.className = "prop-item-row";
+
+                const leftWrap = document.createElement("span");
+                leftWrap.textContent = `${formatLabel(expectedKey)}: `;
+                const missBadge = document.createElement("span");
+                missBadge.className = "missing-badge";
+                missBadge.textContent = "MISSING";
+                leftWrap.appendChild(missBadge);
+
+                rowDiv.appendChild(leftWrap);
+                rowDiv.appendChild(createSupplementButton({
+                    materialId: currentMaterial?.id,
+                    grade: "",
+                    gradeRecordId: null,
+                    category: category.id,
+                    propertyKey: expectedKey
+                }));
+
+                content.appendChild(rowDiv);
             });
 
         }
@@ -327,7 +427,7 @@ function displayGradeCards(records) {
 }
 
 
-function createSpecTable(entries, emptyMessage) {
+function createSpecTable(entries, emptyMessage, gradeContext = null) {
     const table = document.createElement("table");
     table.className = "data-table";
 
@@ -339,7 +439,8 @@ function createSpecTable(entries, emptyMessage) {
         "Value",
         "Test Method",
         "Confidence",
-        "Verification"
+        "Verification",
+        "Action"
     ].forEach(text => {
         const th = document.createElement("th");
         th.textContent = text;
@@ -353,12 +454,15 @@ function createSpecTable(entries, emptyMessage) {
     if (entries.length === 0) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
-        cell.colSpan = 5;
+        cell.colSpan = 6;
         cell.textContent = emptyMessage;
         row.appendChild(cell);
         tbody.appendChild(row);
     } else {
-        entries.forEach(([key, value]) => {
+        entries.forEach(entry => {
+            const key = entry.key ?? entry[0];
+            const value = entry.value ?? entry[1];
+            const cat = entry.category || "mechanical";
             const safeVal = value && typeof value === "object" ? value : {};
             const row = document.createElement("tr");
 
@@ -366,7 +470,15 @@ function createSpecTable(entries, emptyMessage) {
             propertyCell.textContent = formatLabel(key);
 
             const valueCell = document.createElement("td");
-            valueCell.textContent = formatValue(value);
+            const formatted = formatValue(value);
+            if (formatted === "Data unavailable") {
+                const miss = document.createElement("span");
+                miss.className = "missing-badge";
+                miss.textContent = "MISSING";
+                valueCell.appendChild(miss);
+            } else {
+                valueCell.textContent = formatted;
+            }
 
             const methodCell = document.createElement("td");
             methodCell.textContent = safeVal.test_method || "Not specified";
@@ -380,14 +492,37 @@ function createSpecTable(entries, emptyMessage) {
             confidenceCell.appendChild(badge);
 
             const verificationCell = document.createElement("td");
-            const verStatus = safeVal.verification_status || "Not verified";
+            const verStatus = safeVal.verification_status || "Missing";
             if (verStatus === "AI Estimated") {
                 const aiBadge = document.createElement("span");
                 aiBadge.className = "ai-estimated-badge";
                 aiBadge.textContent = "AI Estimated (Not Measured)";
                 verificationCell.appendChild(aiBadge);
+            } else if (verStatus === "Unverified") {
+                const uvBadge = document.createElement("span");
+                uvBadge.className = "unverified-badge";
+                uvBadge.textContent = "Unverified";
+                verificationCell.appendChild(uvBadge);
+            } else if (verStatus === "Missing") {
+                const missBadge = document.createElement("span");
+                missBadge.className = "missing-badge";
+                missBadge.textContent = "Missing";
+                verificationCell.appendChild(missBadge);
             } else {
                 verificationCell.textContent = verStatus;
+            }
+
+            const actionCell = document.createElement("td");
+            if (needsSupplementalData(safeVal)) {
+                actionCell.appendChild(createSupplementButton({
+                    materialId: currentMaterial?.id,
+                    grade: gradeContext?.grade || "",
+                    gradeRecordId: gradeContext?.id ?? null,
+                    category: cat,
+                    propertyKey: key
+                }));
+            } else {
+                actionCell.textContent = "—";
             }
 
             row.appendChild(propertyCell);
@@ -395,6 +530,7 @@ function createSpecTable(entries, emptyMessage) {
             row.appendChild(methodCell);
             row.appendChild(confidenceCell);
             row.appendChild(verificationCell);
+            row.appendChild(actionCell);
 
             tbody.appendChild(row);
         });
@@ -444,10 +580,24 @@ function displayGradeDetails(record) {
     );
 
     const measuredEntries = [];
+    const seenKeys = new Set();
     propertyCategories.forEach(category => {
         const categoryData = measured[category.id] || {};
         Object.entries(categoryData).forEach(([key, value]) => {
-            measuredEntries.push([key, value]);
+            seenKeys.add(key);
+            measuredEntries.push({ key, value, category: category.id });
+        });
+        (CORE_EXPECTED_BY_CATEGORY[category.id] || []).forEach(expectedKey => {
+            if (expectedKey === "pcr_content" && String(currentMaterial?.type || "").toLowerCase() !== "recycled") {
+                return;
+            }
+            if (!seenKeys.has(expectedKey)) {
+                measuredEntries.push({
+                    key: expectedKey,
+                    value: { verification_status: "Missing", confidence_level: "D" },
+                    category: category.id
+                });
+            }
         });
     });
 
@@ -455,7 +605,8 @@ function displayGradeDetails(record) {
     measuredTitle.textContent = "Measured Engineering Properties";
     const measuredTable = createSpecTable(
         measuredEntries,
-        "No measured engineering property records available yet."
+        "No measured engineering property records available yet.",
+        record
     );
 
     container.appendChild(heading);
@@ -476,8 +627,9 @@ function displayGradeDetails(record) {
             "Manufacturer-recommended processing guidelines are separated from measured material properties.";
 
         const recTable = createSpecTable(
-            recommendedEntries,
-            "No recommended processing conditions recorded."
+            recommendedEntries.map(([key, value]) => ({ key, value, category: "recommended_processing" })),
+            "No recommended processing conditions recorded.",
+            record
         );
 
         container.appendChild(recTitle);
@@ -586,5 +738,185 @@ function formatValue(data) {
 
 }
 
+// ── Supplemental Review Submission Modal ────────────────────────────────────
 
+function openSupplementModal({ materialId, grade, gradeRecordId, category, propertyKey }) {
+    const modal = document.getElementById("supplementModal");
+    if (!modal) {
+        return;
+    }
+
+    document.getElementById("supMaterialId").value = materialId || "";
+    document.getElementById("supGradeName").value = grade || "";
+    document.getElementById("supGradeRecordId").value = gradeRecordId != null ? String(gradeRecordId) : "";
+    document.getElementById("supCategory").value = category || "mechanical";
+    document.getElementById("supPropertyKey").value = propertyKey || "";
+    document.getElementById("supValue").value = "";
+    document.getElementById("supUnit").value = DEFAULT_UNIT_BY_KEY[propertyKey] || "";
+    document.getElementById("supTestMethod").value = "";
+    document.getElementById("supTestConditions").value = "";
+    document.getElementById("supSourceUrl").value = "";
+    document.getElementById("supSourceTitle").value = "";
+    document.getElementById("supConfidence").value = "A";
+
+    const savedToken = sessionStorage.getItem("mi_api_bearer_token") || "";
+    document.getElementById("supApiToken").value = savedToken;
+
+    document.getElementById("supError").classList.add("hidden");
+    document.getElementById("supSuccess").classList.add("hidden");
+
+    modal.classList.remove("hidden");
+}
+
+function closeSupplementModal() {
+    const modal = document.getElementById("supplementModal");
+    if (modal) {
+        modal.classList.add("hidden");
+    }
+}
+
+function initSupplementModal() {
+    const closeBtn = document.getElementById("closeSupplementModal");
+    const cancelBtn = document.getElementById("cancelSupplementBtn");
+    const modal = document.getElementById("supplementModal");
+    const form = document.getElementById("supplementForm");
+
+    if (closeBtn) {
+        closeBtn.addEventListener("click", closeSupplementModal);
+    }
+    if (cancelBtn) {
+        cancelBtn.addEventListener("click", closeSupplementModal);
+    }
+    if (modal) {
+        modal.addEventListener("click", event => {
+            if (event.target === modal) {
+                closeSupplementModal();
+            }
+        });
+    }
+
+    if (!form) {
+        return;
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const errBox = document.getElementById("supError");
+        const okBox = document.getElementById("supSuccess");
+        const submitBtn = document.getElementById("submitSupplementBtn");
+
+        errBox.classList.add("hidden");
+        okBox.classList.add("hidden");
+
+        const materialId = document.getElementById("supMaterialId").value.trim();
+        const gradeName = document.getElementById("supGradeName").value.trim();
+        const gradeIdRaw = document.getElementById("supGradeRecordId").value.trim();
+        const gradeRecordId = gradeIdRaw ? Number(gradeIdRaw) : null;
+        const category = document.getElementById("supCategory").value;
+        const propertyKey = document.getElementById("supPropertyKey").value.trim();
+        const rawValue = document.getElementById("supValue").value.trim();
+        const numericValue = Number(rawValue);
+        const unit = document.getElementById("supUnit").value.trim();
+        const testMethod = document.getElementById("supTestMethod").value.trim();
+        const testConditions = document.getElementById("supTestConditions").value.trim();
+        const sourceUrl = document.getElementById("supSourceUrl").value.trim();
+        const sourceTitle = document.getElementById("supSourceTitle").value.trim();
+        const confidenceLevel = document.getElementById("supConfidence").value;
+        const token = document.getElementById("supApiToken").value.trim();
+
+        if (!Number.isFinite(numericValue)) {
+            errBox.textContent = "請輸入有效的實測數值。";
+            errBox.classList.remove("hidden");
+            return;
+        }
+        if (!isSafeHttpUrl(sourceUrl)) {
+            errBox.textContent = "原廠來源網址必須為有效的 http:// 或 https:// 網址。";
+            errBox.classList.remove("hidden");
+            return;
+        }
+
+        if (token) {
+            sessionStorage.setItem("mi_api_bearer_token", token);
+        }
+
+        const payload = {
+            submission_type: "property_record",
+            target_material_id: materialId,
+            target_grade_record_id: gradeRecordId,
+            proposed_payload: {
+                material_id: materialId,
+                grade_record_id: gradeRecordId,
+                record_kind: category === "recommended_processing"
+                    ? "recommended_processing_condition"
+                    : "measured_property",
+                category,
+                property_key: propertyKey,
+                value: numericValue,
+                unit,
+                test_method: testMethod || null,
+                test_conditions: testConditions || null,
+                confidence_level: confidenceLevel,
+                verification_status: "Source Confirmed",
+                source_ref: sourceUrl,
+                note: gradeName ? `Grade: ${gradeName}` : null
+            },
+            source_info: {
+                title: sourceTitle || `${materialId} ${propertyKey} Supplemental TDS`,
+                url: sourceUrl,
+                notes: gradeName ? `Grade: ${gradeName}` : null
+            },
+            submitted_by: "engineer_ui",
+            is_ai_generated: false,
+            confidence_level: confidenceLevel,
+            verification_status: "Source Confirmed"
+        };
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "送出中…";
+
+        try {
+            const headers = { "Content-Type": "application/json" };
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+
+            const res = await fetch("/api/review-queue", {
+                method: "POST",
+                headers,
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (res.status === 401 || res.status === 403) {
+                throw new Error(
+                    "權限驗證未通過（401/403）。請於上方「API Bearer Token」欄位填入後端啟動時設定的 Submitter / Reviewer / Admin 金鑰後再送出。"
+                );
+            }
+            if (!res.ok) {
+                throw new Error(data.detail || `HTTP ${res.status}`);
+            }
+
+            okBox.replaceChildren();
+            okBox.appendChild(
+                document.createTextNode(
+                    `✓ 已成功送交審核提案 #${data.id}（${materialId} · ${propertyKey} = ${numericValue} ${unit}），狀態：${data.status}。`
+                )
+            );
+            okBox.appendChild(document.createElement("br"));
+            const reviewLink = document.createElement("a");
+            reviewLink.href = "review.html";
+            reviewLink.textContent = "前往 Review Center 進行人工核准 →";
+            okBox.appendChild(reviewLink);
+            okBox.classList.remove("hidden");
+        } catch (err) {
+            errBox.textContent = `送出失敗：${err.message}`;
+            errBox.classList.remove("hidden");
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "送出審核提案";
+        }
+    });
+}
+
+initSupplementModal();
 loadMaterialDetails();

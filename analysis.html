@@ -26,16 +26,93 @@
         <header class="page-heading">
             <h1>AI Material Analysis Center</h1>
             <p>
-                Compare engineering properties, evaluate data reliability,
-                and explore material substitution possibilities.
+                Zero-hallucination smart search, multi-material engineering comparison,
+                and traceable AI selection reporting backed strictly by SQLite records.
             </p>
         </header>
 
-        <!-- Material Selection -->
+        <!-- Smart Search & Multi-Material AI Selection -->
+
+        <section class="section-card ai-search-card">
+
+            <h2 class="section-title">智慧搜尋與 AI 選材分析 (Zero-Hallucination Search)</h2>
+
+            <p class="section-description">
+                輸入自然語言需求（或點擊預設情境），系統將檢索 SQLite 實測數據並產出可追溯選材報告。
+            </p>
+
+            <div class="ai-search-bar">
+                <input
+                    type="text"
+                    id="aiQueryInput"
+                    placeholder="例如：食品包裝、耐熱、優先再生材料..."
+                    maxlength="300"
+                >
+                <button class="analyze-button ai-run-button" id="aiSearchButton" type="button">
+                    智慧選材分析
+                </button>
+            </div>
+
+            <div class="preset-row" aria-label="Preset scenarios">
+                <span class="preset-label">預設情境：</span>
+                <button type="button" class="preset-chip" data-query="食品包裝、耐熱、優先再生材料">
+                    食品包裝・耐熱・優先再生材料
+                </button>
+                <button type="button" class="preset-chip" data-query="高機械強度、低吸濕、吹瓶或射出成型比較">
+                    高機械強度・低吸濕・成型製程比較
+                </button>
+                <button type="button" class="preset-chip" data-query="優先再生材料 rPET rPP 永續性與物性缺漏風險評估">
+                    rPET vs rPP 永續與缺漏風險評估
+                </button>
+            </div>
+
+            <div class="multi-check-bar" id="multiCompareCheckboxes" aria-label="Select materials for multi-material comparison">
+                <span class="preset-label">並排比較材料：</span>
+                <label class="mat-checkbox"><input type="checkbox" value="PET" checked> PET</label>
+                <label class="mat-checkbox"><input type="checkbox" value="rPET" checked> rPET</label>
+                <label class="mat-checkbox"><input type="checkbox" value="PP" checked> PP</label>
+                <label class="mat-checkbox"><input type="checkbox" value="rPP" checked> rPP</label>
+            </div>
+
+        </section>
+
+        <!-- Multi-Material Side-by-Side Comparison Matrix -->
 
         <section class="section-card">
 
-            <h2 class="section-title">Material Selection</h2>
+            <h2 class="section-title">多材料並排工程物性比較表</h2>
+
+            <p class="section-description">
+                同步顯示數值、原始單位、測試標準（如 ASTM D3418 / ISO 527-2）、永續指標與缺漏／待複核狀態。
+            </p>
+
+            <div class="empty-state" id="multiComparisonResult">
+                勾選欲比較的材料或執行智慧搜尋，以顯示多材料並排比較表。
+            </div>
+
+        </section>
+
+        <!-- AI Recommendation Report -->
+
+        <section class="section-card">
+
+            <h2 class="section-title">AI 選材分析報告與風險提醒</h2>
+
+            <p class="section-description">
+                嚴格依據 SQLite 實測數值與原廠 TDS 產出，無本機 Ollama 時自動啟用確定性規則引擎備援。
+            </p>
+
+            <div class="empty-state" id="aiReportResult">
+                輸入選材需求並點擊「智慧選材分析」，即可產生可追溯報告與原廠引用來源。
+            </div>
+
+        </section>
+
+        <!-- Material Selection (1v1 Delta Mode) -->
+
+        <section class="section-card">
+
+            <h2 class="section-title">兩兩材料替換細部差異比較 (1-to-1 Delta Comparison)</h2>
 
             <p class="section-description">
                 Select two materials for engineering comparison.
@@ -137,23 +214,6 @@
 
             <div class="empty-state" id="reliabilityResult">
                 Data reliability information will appear here.
-            </div>
-
-        </section>
-
-        <!-- AI Recommendation -->
-
-        <section class="section-card">
-
-            <h2 class="section-title">Material Substitution Assessment</h2>
-
-            <p class="section-description">
-                Engineering decision support based on available material data.
-            </p>
-
-            <div class="empty-state">
-                AI-assisted substitution analysis will be introduced
-                in a later development stage.
             </div>
 
         </section>

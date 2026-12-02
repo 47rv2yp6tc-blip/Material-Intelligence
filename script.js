@@ -11,7 +11,7 @@ function safeLowerText(value) {
 
 async function fetchMaterialsData() {
     try {
-        const apiResponse = await fetch("/api/materials");
+        const apiResponse = await fetch("/api/materials?include_details=true");
         const contentType = apiResponse.headers.get("content-type") || "";
         if (apiResponse.ok && contentType.includes("application/json")) {
             return await apiResponse.json();
@@ -27,6 +27,106 @@ async function fetchMaterialsData() {
     return await response.json();
 }
 
+async function fetchHealthSummary() {
+    try {
+        const res = await fetch("/api/health");
+        const contentType = res.headers.get("content-type") || "";
+        if (res.ok && contentType.includes("application/json")) {
+            return await res.json();
+        }
+    } catch {
+        // Ignore when running purely static.
+    }
+    return null;
+}
+
+function collectPropertyItems(propMap) {
+    const items = [];
+    if (!propMap || typeof propMap !== "object") {
+        return items;
+    }
+    Object.values(propMap).forEach(group => {
+        if (!group || typeof group !== "object") {
+            return;
+        }
+        Object.entries(group).forEach(([key, val]) => {
+            if (val && typeof val === "object" && ("unit" in val || "verification_status" in val || "value" in val)) {
+                items.push({ key, ...val });
+            }
+        });
+    });
+    return items;
+}
+
+function updateDashboardStats(materials, health) {
+    const statMaterials = document.getElementById("statMaterials");
+    const statGrades = document.getElementById("statGrades");
+    const statConfirmed = document.getElementById("statConfirmed");
+    const statPendingMissing = document.getElementById("statPendingMissing");
+
+    if (!statMaterials || !statGrades || !statConfirmed || !statPendingMissing) {
+        return;
+    }
+
+    const coreAuditKeys = ["melting_temperature", "tensile_strength", "elongation_at_break"];
+    let gradesCount = 0;
+    let confirmedCount = 0;
+    let gapCount = 0;
+
+    materials.forEach(mat => {
+        const grades = Array.isArray(mat.grade_records) ? mat.grade_records : [];
+        gradesCount += grades.length;
+
+        const allProps = [
+            ...collectPropertyItems(mat.properties),
+            ...collectPropertyItems(mat.typical_data)
+        ];
+
+        grades.forEach(grade => {
+            allProps.push(...collectPropertyItems(grade.properties));
+            if (grade.recommended_processing_conditions && typeof grade.recommended_processing_conditions === "object") {
+                Object.entries(grade.recommended_processing_conditions).forEach(([key, val]) => {
+                    if (val && typeof val === "object") {
+                        allProps.push({ key, ...val });
+                    }
+                });
+            }
+        });
+
+        const confirmedKeys = new Set();
+        allProps.forEach(prop => {
+            const status = String(prop.verification_status || "");
+            if (status === "Source Confirmed") {
+                confirmedCount += 1;
+                confirmedKeys.add(prop.key);
+            } else if (status === "Cross-checked" || status === "Experimentally Verified") {
+                confirmedKeys.add(prop.key);
+            } else {
+                gapCount += 1;
+            }
+        });
+
+        coreAuditKeys.forEach(coreKey => {
+            if (!confirmedKeys.has(coreKey)) {
+                gapCount += 1;
+            }
+        });
+
+        if (grades.length === 0) {
+            gapCount += 1;
+        }
+    });
+
+    const pendingReviews = health && typeof health.pending_reviews === "number" ? health.pending_reviews : 0;
+
+    statMaterials.textContent = String(materials.length);
+    statGrades.textContent = String(gradesCount);
+    statConfirmed.textContent = String(confirmedCount);
+    statPendingMissing.textContent = pendingReviews > 0
+        ? `${pendingReviews} 待審 / ${gapCount} 缺漏`
+        : `${gapCount} 項待補 / 未確認`;
+}
+
 async function loadMaterials() {
     const grid = document.getElementById("materialGrid");
 
@@ -35,10 +135,14 @@ async function loadMaterials() {
     }
 
     try {
-        const data = await fetchMaterialsData();
+        const [data, health] = await Promise.all([
+            fetchMaterialsData(),
+            fetchHealthSummary()
+        ]);
 
         allMaterials = Array.isArray(data?.materials) ? data.materials : [];
 
+        updateDashboardStats(allMaterials, health);
         displayMaterials(allMaterials);
 
     } catch (error) {

@@ -185,3 +185,35 @@ class ReviewRejectRequest(BaseModel):
         if not self.review_notes.strip():
             raise ValueError("Rejection requires non-empty review_notes.")
         return self
+
+
+class AIRecommendRequest(BaseModel):
+    """Schema for natural-language material search and zero-hallucination recommendation."""
+
+    query: str = Field(..., min_length=1)
+    material_ids: list[str] | None = None
+
+    @model_validator(mode="after")
+    def validate_query_and_ids(self) -> AIRecommendRequest:
+        cleaned_query = self.query.strip()
+        if not cleaned_query:
+            raise ValueError("Query must not be blank.")
+        self.query = cleaned_query
+
+        if self.material_ids is not None:
+            cleaned_ids = [str(item).strip() for item in self.material_ids if str(item).strip()]
+            self.material_ids = cleaned_ids or None
+        return self
+
+
+class AIRecommendResponse(BaseModel):
+    """Structured zero-hallucination recommendation and traceable report."""
+
+    query: str
+    parsed_conditions: dict[str, Any]
+    engine_mode: Literal["ollama", "deterministic_fallback"]
+    model_used: str | None = None
+    recommendations: list[dict[str, Any]]
+    engineering_warnings: list[str]
+    report_markdown: str
+    citations: list[dict[str, Any]]

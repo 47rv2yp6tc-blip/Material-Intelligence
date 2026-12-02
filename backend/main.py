@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 
+from .ai_recommender import recommend_materials
 from .auth import get_api_auth_config, require_roles
 from .config import (
     BACKUP_DIR,
@@ -34,6 +35,8 @@ from .governance import (
     submit_to_review_queue,
 )
 from .schemas import (
+    AIRecommendRequest,
+    AIRecommendResponse,
     DataSourceCreate,
     ReviewApproveRequest,
     ReviewRejectRequest,
@@ -128,6 +131,18 @@ def create_app(
         if not material:
             raise HTTPException(status_code=404, detail="Material not found")
         return material
+
+    @application.post("/api/ai/recommend", response_model=AIRecommendResponse)
+    @application.post("/api/ai/analyze", response_model=AIRecommendResponse)
+    def api_ai_recommend(
+        request: Request,
+        payload: AIRecommendRequest,
+    ) -> dict[str, Any]:
+        return recommend_materials(
+            query=payload.query,
+            material_ids=payload.material_ids,
+            db_path=request.app.state.db_path,
+        )
 
     @application.get("/api/sources")
     def api_list_sources(request: Request) -> dict[str, Any]:
