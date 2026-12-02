@@ -7,6 +7,7 @@ import json
 import os
 import re
 import ssl
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -28,6 +29,7 @@ DEFAULT_MODELS = [
     "gemini-3.5-flash-lite",
     "gemini-flash-lite-latest",
     "gemini-3.6-flash",
+    "gemma-3-27b-it",
 ]
 
 
@@ -103,11 +105,82 @@ def _extract_json_payload(text: str) -> dict[str, Any]:
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
         cleaned = re.sub(r"\s*```$", "", cleaned)
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        cleaned = cleaned[start : end + 1]
-    return json.loads(cleaned)
+
+    obj_start = cleaned.find("{")
+    obj_end = cleaned.rfind("}")
+    arr_start = cleaned.find("[")
+    arr_end = cleaned.rfind("]")
+
+    if obj_start != -1 and obj_end != -1 and obj_end > obj_start:
+        if arr_start == -1 or obj_start < arr_start:
+            parsed = json.loads(cleaned[obj_start : obj_end + 1])
+            if isinstance(parsed, dict):
+                return parsed
+
+    if arr_start != -1 and arr_end != -1 and arr_end > arr_start:
+        parsed_arr = json.loads(cleaned[arr_start : arr_end + 1])
+        if isinstance(parsed_arr, list):
+            return {"recommendations": parsed_arr}
+
+    parsed_any = json.loads(cleaned)
+    if isinstance(parsed_any, list):
+        return {"recommendations": parsed_any}
+    if isinstance(parsed_any, dict):
+        return parsed_any
+    return {}
+
+
+def _build_material_resolver(materials: list[dict[str, Any]]):
+    by_id: dict[str, dict[str, Any]] = {}
+    by_name: dict[str, dict[str, Any]] = {}
+    by_grade: dict[str, tuple[dict[str, Any], str]] = {}
+
+    for m in materials:
+        mid = str(m.get("id") or "").strip()
+        mname = str(m.get("name") or "").strip()
+        if mid:
+            by_id[mid.upper()] = m
+        if mname:
+            by_name[mname.lower()] = m
+        for gr in m.get("grade_records") or []:
+            if isinstance(gr, dict):
+                gname = str(gr.get("grade") or "").strip()
+                if gname:
+                    by_grade[gname.lower()] = (m, gname)
+
+    def resolve(raw_id: str, raw_name: str, raw_grade: str) -> tuple[dict[str, Any] | None, str]:
+        id_clean = raw_id.strip()
+        name_clean = raw_name.strip()
+        grade_clean = raw_grade.strip()
+
+        # 1. 完全符合資料庫 ID（例如 "PC", "PPSU", "PC-ABS", "RPP"）
+        if id_clean.upper() in by_id:
+            return by_id[id_clean.upper()], grade_clean
+
+        # 2. 擷取括號或空白前的 ID 代號（例如 "PPSU (Polyphenylsulfone)" -> "PPSU"）
+        if id_clean:
+            token = re.split(r"[\s\(\[（:：/]", id_clean)[0].strip().upper()
+            if token in by_id:
+                return by_id[token], grade_clean
+
+        # 3. 以材料名稱反查資料庫 ID（例如 "Polyphenylsulfone"）
+        for cand in (id_clean.lower(), name_clean.lower()):
+            if cand and cand in by_name:
+                return by_name[cand], grade_clean
+            if cand and len(cand) >= 4:
+                for k_name, m_obj in by_name.items():
+                    if cand in k_name or k_name in cand:
+                        return m_obj, grade_clean
+
+        # 4. 若模型誤將商用牌號填入 material_id，透過資料庫真實牌號反查所屬材料
+        for cand in (id_clean.lower(), grade_clean.lower()):
+            if cand and cand in by_grade:
+                m_obj, canonical_grade = by_grade[cand]
+                return m_obj, (grade_clean or canonical_grade)
+
+        return None, grade_clean
+
+    return resolve
 
 
 def _enforce_zero_hallucination_guardrails(
@@ -115,28 +188,50 @@ def _enforce_zero_hallucination_guardrails(
     llm_data: dict[str, Any],
     materials: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    valid_by_id = {str(m.get("id", "")).upper(): m for m in materials if m.get("id")}
+    resolve_material = _build_material_resolver(materials)
     is_food_query = bool(
         re.search(r"食品|食物|餐具|餐盒|水壺|便當|容器|food|fda|eu\s*10/2011|contact", query, re.I)
     )
 
+    raw_items = (
+        llm_data.get("recommendations")
+        or llm_data.get("results")
+        or llm_data.get("materials")
+        or llm_data.get("matches")
+        or []
+    )
+
     safe_recs: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-    for item in llm_data.get("recommendations") or []:
+    for item in raw_items:
         if not isinstance(item, dict):
             continue
-        mid_raw = str(item.get("material_id") or "").strip()
-        mat = valid_by_id.get(mid_raw.upper())
+        mid_raw = str(
+            item.get("material_id") or item.get("id") or item.get("material") or item.get("code") or ""
+        ).strip()
+        mname_raw = str(item.get("material_name") or item.get("name") or "").strip()
+        grade_raw = str(item.get("grade") or item.get("commercial_grade") or "").strip()
+
+        mat, resolved_grade = resolve_material(mid_raw, mname_raw, grade_raw)
         if not mat:
             continue
+
         canonical_id = str(mat["id"])
         if canonical_id in seen_ids:
             continue
         seen_ids.add(canonical_id)
 
+        if not resolved_grade:
+            grs = mat.get("grade_records") or []
+            if grs and isinstance(grs[0], dict):
+                resolved_grade = str(grs[0].get("grade") or "")
+
         status = str(item.get("status") or "recommended").lower()
-        score = int(item.get("score") or 0)
-        rationale = str(item.get("rationale") or "")
+        try:
+            score = int(float(item.get("score") or 80))
+        except (ValueError, TypeError):
+            score = 80
+        rationale = str(item.get("rationale") or item.get("reason") or "")
 
         if is_food_query and canonical_id.upper() == "RPP":
             status = "blocked"
@@ -150,11 +245,11 @@ def _enforce_zero_hallucination_guardrails(
         safe_recs.append(
             {
                 "material_id": canonical_id,
-                "material_name": str(item.get("material_name") or mat.get("name") or canonical_id),
-                "grade": str(item.get("grade") or ""),
+                "material_name": str(mname_raw or mat.get("name") or canonical_id),
+                "grade": resolved_grade,
                 "score": 0 if status == "blocked" else max(1, min(99, score)),
                 "status": "blocked" if status == "blocked" else "recommended",
-                "key_specs": str(item.get("key_specs") or ""),
+                "key_specs": str(item.get("key_specs") or item.get("specs") or ""),
                 "rationale": rationale,
                 "missing_warnings": [str(w) for w in (item.get("missing_warnings") or []) if w],
             }
@@ -203,27 +298,6 @@ def _http_sync(
         return e.code, e.read().decode("utf-8", errors="replace")
 
 
-def _discover_available_models(api_key: str, timeout: float = 4.0) -> list[str]:
-    status, text = _http_sync(f"{API_BASE}/models", api_key, body=None, timeout=timeout)
-    if status != 200:
-        return []
-    data = json.loads(text)
-    found: list[str] = []
-    for m in data.get("models") or []:
-        methods = m.get("supportedGenerationMethods") or []
-        raw_name = str(m.get("name") or "")
-        short = raw_name.removeprefix("models/")
-        lower = short.lower()
-        if "generateContent" not in methods:
-            continue
-        if any(skip in lower for skip in ("image", "audio", "tts", "live", "embedding", "2.5", "2.0", "1.5")):
-            continue
-        if "flash" in lower or "pro" in lower or "gemma-3-27b" in lower:
-            found.append(short)
-    found.sort(reverse=True)
-    return found
-
-
 async def _call_single_model(
     model_id: str,
     api_key: str,
@@ -231,7 +305,7 @@ async def _call_single_model(
     user_prompt: str,
     query: str,
     materials: list[dict[str, Any]],
-    timeout: float = 12.0,
+    timeout: float = 11.0,
 ) -> tuple[dict[str, Any] | None, str]:
     url = f"{API_BASE}/models/{model_id}:generateContent"
     lower = model_id.lower()
@@ -260,10 +334,9 @@ async def _call_single_model(
     try:
         status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, timeout)
 
-        # 若該模型不支援 thinkingConfig 或 responseMimeType 導致 400，移除選用參數後立即重試一次
         if status_code == 400 and not is_gemma:
             cfg = body.get("generationConfig")
-            if isinstance(cfg, dict) and ("thinkingConfig" in cfg or "responseMimeType" in cfg):
+            if isinstance(cfg, dict) and "thinkingConfig" in cfg:
                 cfg.pop("thinkingConfig", None)
                 status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, timeout)
 
@@ -312,69 +385,59 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         }
 
     tds_context = _build_compact_tds_context(materials)
+    valid_ids_str = ", ".join(str(m.get("id")) for m in materials if m.get("id"))
+
     system_instruction = (
         "You are a senior polymer materials engineer for Material Intelligence.\n"
         "ZERO-HALLUCINATION RULES:\n"
-        "1. ONLY use materials and commercial grades listed in the OEM TDS DATABASE.\n"
+        f"1. ONLY use materials from OEM TDS DATABASE. Valid material_id values: [{valid_ids_str}].\n"
         "2. NEVER estimate any property marked MISSING; note it in missing_warnings if relevant.\n"
-        "3. Infer implicit requirements (e.g. dishwasher -> heat/hydrolysis/FDA; drop-resistant -> notched impact; electronics -> UL94 V-0).\n"
+        "3. Infer implicit requirements (dishwasher -> heat/hydrolysis/FDA; drop-resistant -> notched impact; electronics -> UL94 V-0).\n"
         "4. If food/beverage/tableware contact is implied, ALWAYS mark rPP as status='blocked', score=0, and warn in red_flags.\n"
         "5. Reply in Traditional Chinese (繁體中文) if query has Chinese, else English. Keep rationale concise (1-2 sentences).\n"
-        "6. Output STRICT JSON:\n"
-        '{"interpreted_requirements":["string"],"engineering_summary":"2 sentences","red_flags":["string"],'
-        '"recommendations":[{"material_id":"exact id","material_name":"name","grade":"exact grade",'
-        '"score":85,"status":"recommended or blocked","key_specs":"real TDS values","rationale":"concise reason","missing_warnings":[]}]}\n'
+        "6. Output STRICT JSON matching this exact example structure:\n"
+        '{"interpreted_requirements":["耐熱100°C以上","食品接觸合規"],"engineering_summary":"建議採用耐高溫食品級材料。",'
+        '"red_flags":["法規紅燈：rPP 禁止用於食品接觸"],"recommendations":['
+        '{"material_id":"PPSU","material_name":"Polyphenylsulfone","grade":"Radel R-5000","score":94,'
+        '"status":"recommended","key_specs":"HDT 207°C, FDA/EU 10/2011","rationale":"耐高溫水解且符合食安。","missing_warnings":[]},'
+        '{"material_id":"rPP","material_name":"Recycled Polypropylene","grade":"Borcycle RG466MO","score":0,'
+        '"status":"blocked","key_specs":"Non-food grade PCR","rationale":"原廠禁止食品接觸。","missing_warnings":[]}]}\n'
         "Return top 4 recommended and up to 2 blocked materials."
     )
     user_prompt = f"OEM TDS DATABASE:\n{tds_context}\n\nUSER REQUEST:\n{query}"
 
-    primary_model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_MODELS[0]
+    custom_model = os.getenv("GEMINI_MODEL", "").strip()
+    candidates: list[str] = []
+    for cand in ([custom_model] if custom_model else []) + DEFAULT_MODELS:
+        if cand and cand not in candidates:
+            candidates.append(cand)
+
+    # 循序單筆呼叫（避免同時併發觸發免費額度 429），總時間預算 42 秒內安全完成
+    deadline = time.monotonic() + 42.0
     errors_summary: list[str] = []
 
-    # 1. 優先嘗試主力旗艦模型（gemini-3.8-flash）
-    result, err = await _call_single_model(
-        primary_model, api_key, system_instruction, user_prompt, query, materials, timeout=11.0
-    )
-    if result is not None:
-        return result
-    errors_summary.append(err)
+    for model_id in candidates:
+        remaining = deadline - time.monotonic()
+        if remaining < 4.0:
+            errors_summary.append("time-budget-reached")
+            break
 
-    # 2. 若主力模型暫時 503 高負載，立即探索可用模型並跨不同容量池（Lite / Pro / 備援 Flash）並行競速
-    discovered = await asyncio.to_thread(_discover_available_models, api_key, 4.0)
-    pool_candidates = [m for m in (DEFAULT_MODELS + discovered) if m != primary_model]
+        result, err = await _call_single_model(
+            model_id,
+            api_key,
+            system_instruction,
+            user_prompt,
+            query,
+            materials,
+            timeout=min(11.0, remaining),
+        )
+        if result is not None:
+            return result
 
-    hedge_models: list[str] = []
-    for predicate in (
-        lambda m: "lite" in m.lower() and "omni" not in m.lower(),
-        lambda m: "pro" in m.lower(),
-        lambda m: "flash" in m.lower() and "lite" not in m.lower() and "omni" not in m.lower(),
-        lambda m: "gemma-3-27b" in m.lower() or "lite" in m.lower(),
-    ):
-        for cand in pool_candidates:
-            if cand not in hedge_models and predicate(cand):
-                hedge_models.append(cand)
-                break
-
-    if hedge_models:
-        tasks = [
-            asyncio.create_task(
-                _call_single_model(m_id, api_key, system_instruction, user_prompt, query, materials, timeout=14.0)
-            )
-            for m_id in hedge_models
-        ]
-        try:
-            for finished in asyncio.as_completed(tasks):
-                res, h_err = await finished
-                if res is not None:
-                    for t in tasks:
-                        if not t.done():
-                            t.cancel()
-                    return res
-                errors_summary.append(h_err)
-        finally:
-            for t in tasks:
-                if not t.done():
-                    t.cancel()
+        errors_summary.append(err)
+        # 若遇到 429 速率限制，稍微喘息 0.6 秒再切換下一個獨立容量池模型
+        if "429" in err and (deadline - time.monotonic()) > 5.0:
+            await asyncio.sleep(0.6)
 
     detail = " / ".join(errors_summary) if errors_summary else "upstream unavailable"
     return {
