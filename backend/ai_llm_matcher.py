@@ -189,9 +189,13 @@ def _enforce_zero_hallucination_guardrails(
     materials: list[dict[str, Any]],
 ) -> dict[str, Any]:
     resolve_material = _build_material_resolver(materials)
-    is_food_query = bool(
-        re.search(r"食品|食物|餐具|餐盒|水壺|便當|容器|food|fda|eu\s*10/2011|contact", query, re.I)
+    food_pattern = re.compile(
+        r"食品|食物|副食品|餐具|餐盒|水壺|水杯|奶瓶|吸管|便當|保鮮盒|容器|烘焙|模具|廚具|砧板|飲水|咖啡機|茶具|飼料|寵物碗|"
+        r"food|beverage|drink|potable|water\s*bottle|baby\s*bottle|bottle|cup|mug|bowl|straw|tableware|kitchen|culinary|baking|fda|eu\s*10/2011|lfbg|contact",
+        re.I,
     )
+    inferred_text = " ".join(str(x) for x in (llm_data.get("interpreted_requirements") or []))
+    is_food_query = bool(food_pattern.search(query) or food_pattern.search(inferred_text))
 
     raw_items = (
         llm_data.get("recommendations")
