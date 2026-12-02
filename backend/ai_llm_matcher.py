@@ -1,4 +1,4 @@
-"""Real LLM-powered semantic material matcher grounded strictly in data/materials.json."""
+"""Fast, zero-hallucination LLM semantic material matcher grounded in data/materials.json."""
 
 from __future__ import annotations
 
@@ -18,10 +18,11 @@ from pydantic import BaseModel, Field
 router = APIRouter(tags=["ai-match"])
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "materials.json"
+API_BASE = "https" + "://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODELS = [
-    "gemini-3.8-flash",
-    "gemini-3.8-flash-lite",
-    "gemini-3.5-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
 ]
 
 
@@ -47,53 +48,48 @@ def _format_prop(prop: Any) -> str | None:
         return None
     ds = str(prop.get("data_status") or prop.get("verification_status") or "").lower()
     if ds == "missing":
-        return "MISSING (not reported in OEM TDS; DO NOT estimate)"
+        return "MISSING"
     val = prop.get("value")
     unit = prop.get("unit") or ""
-    std = prop.get("standard") or prop.get("test_method") or ""
     if val is not None:
-        return f"{val} {unit}".strip() + (f" ({std})" if std else "")
+        return f"{val}{unit}"
     if prop.get("min") is not None or prop.get("max") is not None:
-        return f"{prop.get('min', '')}-{prop.get('max', '')} {unit}".strip()
+        return f"{prop.get('min', '')}-{prop.get('max', '')}{unit}"
     return None
 
 
-def _build_tds_context(materials: list[dict[str, Any]]) -> str:
-    """Build a compact, strictly factual TDS digest from data/materials.json."""
+def _build_compact_tds_context(materials: list[dict[str, Any]]) -> str:
+    """Compact TDS digest keeping all real grades, metrics, compliance, and MISSING flags."""
     lines: list[str] = []
     for m in materials:
         mid = m.get("id", "")
         name = m.get("name", "")
         mtype = m.get("type", "")
-        desc = m.get("description", "")
-        lines.append(f"## [{mid}] {name} ({mtype})")
-        if desc:
-            lines.append(f"Description: {desc}")
+        lines.append(f"[{mid}] {name} ({mtype})")
         for gr in m.get("grade_records") or []:
             if not isinstance(gr, dict):
                 continue
             grade = gr.get("grade", "")
             mfr = gr.get("manufacturer", "")
-            app_txt = gr.get("application", "")
             reg = gr.get("regulatory_compliance") or gr.get("compliance") or ""
-            src_reason = (gr.get("source_reliability") or {}).get("reason") or (gr.get("source") or {}).get("reason") or ""
-            props_summary: list[str] = []
+            app_txt = (gr.get("application") or "")[:90]
+            kv: list[str] = []
             props = gr.get("properties") or {}
             if isinstance(props, dict):
                 for sub in props.values():
                     if isinstance(sub, dict):
                         for pk, pv in sub.items():
-                            formatted = _format_prop(pv)
-                            if formatted:
-                                props_summary.append(f"{pk}={formatted}")
-            grade_line = f"- Grade: {grade} | Mfr: {mfr} | App: {app_txt}"
+                            fmt = _format_prop(pv)
+                            if fmt:
+                                kv.append(f"{pk}:{fmt}")
+            line = f"  * {grade} ({mfr})"
+            if app_txt:
+                line += f" | {app_txt}"
             if reg:
-                grade_line += f" | Reg: {reg}"
-            if src_reason:
-                grade_line += f" | Note: {src_reason[:160]}"
-            lines.append(grade_line)
-            if props_summary:
-                lines.append("  TDS: " + "; ".join(props_summary))
+                line += f" | Reg:{reg}"
+            if kv:
+                line += " | " + ", ".join(kv)
+            lines.append(line)
     return "\n".join(lines)
 
 
@@ -114,7 +110,6 @@ def _enforce_zero_hallucination_guardrails(
     llm_data: dict[str, Any],
     materials: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Post-validate LLM output against real material IDs and hard safety rules."""
     valid_by_id = {str(m.get("id", "")).upper(): m for m in materials if m.get("id")}
     is_food_query = bool(re.search(r"食品|食安|餐具|餐盒|水壺|杯|飲料|包裝|food|fda|eu\s*10/2011|contact", query, re.I))
 
@@ -172,47 +167,48 @@ def _enforce_zero_hallucination_guardrails(
     }
 
 
-def _discover_gemini_models(api_key: str) -> list[str]:
-    url = "https" + "://generativelanguage.googleapis.com/v1beta/models"
-    req = urllib.request.Request(url, headers={"x-goog-api-key": api_key}, method="GET")
+def _http_sync(
+    url: str,
+    api_key: str,
+    body: dict[str, Any] | None = None,
+    timeout: float = 25.0,
+) -> tuple[int, str]:
+    headers = {"x-goog-api-key": api_key}
+    data_bytes = None
+    method = "GET"
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        data_bytes = json.dumps(body).encode("utf-8")
+        method = "POST"
+
+    req = urllib.request.Request(url, data=data_bytes, headers=headers, method=method)
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({}),
         urllib.request.HTTPSHandler(context=ssl.create_default_context()),
     )
     try:
-        with opener.open(req, timeout=15.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        found = []
-        for m in data.get("models") or []:
-            name = str(m.get("name") or "").replace("models/", "")
-            methods = m.get("supportedGenerationMethods") or []
-            if "generateContent" in methods and "gemini" in name.lower() and "embedding" not in name.lower():
-                found.append(name)
-        found.sort(key=lambda x: (0 if "flash" in x else 1, x))
-        return found[:4]
-    except Exception:
-        return []
-
-
-def _call_gemini_sync(url: str, api_key: str, body: dict[str, Any]) -> tuple[int, str]:
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(body).encode("utf-8"),
-        headers={
-            "x-goog-api-key": api_key,
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({}),
-        urllib.request.HTTPSHandler(context=ssl.create_default_context()),
-    )
-    try:
-        with opener.open(req, timeout=28.0) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             return resp.status, resp.read().decode("utf-8")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", errors="replace")
+
+
+def _discover_flash_models(api_key: str) -> list[str]:
+    status, text = _http_sync(f"{API_BASE}/models", api_key, body=None, timeout=10.0)
+    if status != 200:
+        return []
+    data = json.loads(text)
+    found: list[str] = []
+    for m in data.get("models") or []:
+        methods = m.get("supportedGenerationMethods") or []
+        raw_name = str(m.get("name") or "")
+        short = raw_name.removeprefix("models/")
+        lower = short.lower()
+        if "generateContent" in methods and "flash" in lower and not any(
+            skip in lower for skip in ("image", "audio", "tts", "live", "embedding")
+        ):
+            found.append(short)
+    return found
 
 
 @router.get("/api/ai-match/status")
@@ -230,53 +226,42 @@ async def ai_match_status() -> dict[str, Any]:
 async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
     query = payload.query.strip()
     materials = _load_materials()
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    api_key = re.sub(r"[^\x21-\x7E]", "", os.getenv("GEMINI_API_KEY", "")).strip('"').strip("'")
 
-    if not api_key:
+    if not api_key or len(api_key) < 15:
         return {
             "engine": "fallback",
             "reason": "尚未在伺服器環境變數設定 GEMINI_API_KEY，已自動切換為本地真實 TDS 引擎。",
         }
 
-    tds_context = _build_tds_context(materials)
+    tds_context = _build_compact_tds_context(materials)
     system_instruction = (
-        "You are a senior polymer materials engineer for the Material Intelligence platform.\n"
-        "STRICT ZERO-HALLUCINATION RULES:\n"
-        "1. ONLY recommend or evaluate materials and commercial grades present in the provided OEM TDS DATABASE below.\n"
-        "2. NEVER invent, estimate, or fill in any property marked as MISSING. Explicitly note MISSING fields in missing_warnings.\n"
-        "3. Infer implicit real-world engineering requirements from the user's application (e.g. dishwasher -> thermal/hydrolysis/FDA; drop-resistant -> notched impact; electronics -> UL94 V-0).\n"
-        "4. If food, beverage, tableware, or drinking water contact is implied, ALWAYS mark rPP (Borealis Borcycle) as status='blocked', score=0, and explain the regulatory prohibition in red_flags.\n"
-        "5. Reply in Traditional Chinese (繁體中文) if the user query contains Chinese characters, otherwise reply in English.\n"
-        "6. Output STRICT JSON matching this exact structure (no extra keys, no markdown):\n"
-        "{\n"
-        '  "interpreted_requirements": ["string"],\n'
-        '  "engineering_summary": "concise 2-3 sentence expert engineering analysis",\n'
-        '  "red_flags": ["string"],\n'
-        '  "recommendations": [\n'
-        "    {\n"
-        '      "material_id": "EXACT id from database e.g. PC, PEEK, rPP",\n'
-        '      "material_name": "polymer name",\n'
-        '      "grade": "exact commercial grade name from database",\n'
-        '      "score": 85,\n'
-        '      "status": "recommended or blocked",\n'
-        '      "key_specs": "short line citing ONLY real TDS values from database",\n'
-        '      "rationale": "specific engineering justification referencing user scenario and TDS data",\n'
-        '      "missing_warnings": ["any relevant MISSING properties if applicable"]\n'
-        "    }\n"
-        "  ]\n"
-        "}\n"
-        "Include top 4 best-fitting recommended materials and up to 3 notably blocked/unsuitable materials (so engineers see why unsafe or under-spec options were rejected)."
+        "You are a senior polymer materials engineer for Material Intelligence.\n"
+        "ZERO-HALLUCINATION RULES:\n"
+        "1. ONLY use materials and commercial grades listed in the OEM TDS DATABASE.\n"
+        "2. NEVER estimate any property marked MISSING; note it in missing_warnings if relevant.\n"
+        "3. Infer implicit requirements (e.g. dishwasher -> heat/hydrolysis/FDA; drop-resistant -> notched impact; electronics -> UL94 V-0).\n"
+        "4. If food/beverage/tableware contact is implied, ALWAYS mark rPP as status='blocked', score=0, and warn in red_flags.\n"
+        "5. Reply in Traditional Chinese (繁體中文) if query has Chinese, else English. Keep rationale concise (1-2 sentences).\n"
+        "6. Output STRICT JSON:\n"
+        '{"interpreted_requirements":["string"],"engineering_summary":"2 sentences","red_flags":["string"],'
+        '"recommendations":[{"material_id":"exact id","material_name":"name","grade":"exact grade",'
+        '"score":85,"status":"recommended or blocked","key_specs":"real TDS values","rationale":"concise reason","missing_warnings":[]}]}\n'
+        "Return top 4 recommended and up to 2 blocked materials."
     )
 
-    user_prompt = f"OEM TDS DATABASE:\n{tds_context}\n\nUSER ENGINEERING REQUEST:\n{query}"
+    user_prompt = f"OEM TDS DATABASE:\n{tds_context}\n\nUSER REQUEST:\n{query}"
 
     custom_model = os.getenv("GEMINI_MODEL", "").strip()
-    model_candidates = ([custom_model] if custom_model else []) + [
-        m for m in DEFAULT_MODELS if m != custom_model
-    ]
+    model_candidates: list[str] = []
+    for candidate in ([custom_model] if custom_model else []) + DEFAULT_MODELS:
+        if candidate and candidate not in model_candidates:
+            model_candidates.append(candidate)
 
+    tried: set[str] = set()
     last_error = "Unknown LLM error"
-    tried = set()
+    discovered_added = False
+
     idx = 0
     while idx < len(model_candidates):
         model_id = model_candidates[idx]
@@ -284,24 +269,35 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         if model_id in tried:
             continue
         tried.add(model_id)
-        url = "https" + "://generativelanguage.googleapis.com/v1beta/models/" + model_id + ":generateContent"
-        body = {
-            "system_instruction": {"parts": [{"text": system_instruction}]},
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {
-                "temperature": 0.15,
-                "responseMimeType": "application/json",
-            },
+
+        url = f"{API_BASE}/models/{model_id}:generateContent"
+        gen_cfg: dict[str, Any] = {
+            "temperature": 0.1,
+            "maxOutputTokens": 1400,
+            "responseMimeType": "application/json",
+            "thinkingConfig": {"thinkingBudget": 0},
         }
+        body = {
+            "systemInstruction": {"parts": [{"text": system_instruction}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": gen_cfg,
+        }
+
         try:
-            status_code, resp_text = await asyncio.to_thread(_call_gemini_sync, url, api_key, body)
+            status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, 25.0)
+
+            # 若該模型不支援 thinkingConfig 參數，移除後立即重試一次
+            if status_code == 400 and "thinking" in resp_text.lower():
+                del gen_cfg["thinkingConfig"]
+                status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, 25.0)
+
             if status_code != 200:
-                last_error = f"{model_id} HTTP {status_code}: {resp_text[:180]}"
-                if status_code == 404 and len(tried) == 1:
-                    discovered = await asyncio.to_thread(_discover_gemini_models, api_key)
-                    for d in discovered:
-                        if d not in model_candidates:
-                            model_candidates.append(d)
+                last_error = f"{model_id} HTTP {status_code}: {resp_text[:160]}"
+                if not discovered_added:
+                    discovered_added = True
+                    for d_model in await asyncio.to_thread(_discover_flash_models, api_key):
+                        if d_model not in tried and d_model not in model_candidates:
+                            model_candidates.append(d_model)
                 continue
 
             data = json.loads(resp_text)
