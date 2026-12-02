@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from .config import SEED_MATERIALS_PATH
@@ -379,6 +379,8 @@ async def ai_match_status() -> dict[str, Any]:
 @router.post("/api/ai-match")
 async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
     query = payload.query.strip()
+    if not query:
+        raise HTTPException(status_code=422, detail="請輸入有效的材料需求描述（不可為純空白）。")
     materials = _load_materials()
     api_key = re.sub(r"[^\x21-\x7E]", "", os.getenv("GEMINI_API_KEY", "")).strip('"').strip("'")
 
