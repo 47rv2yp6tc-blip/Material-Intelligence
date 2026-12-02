@@ -1,5 +1,6 @@
 """Application configuration and secure path definitions."""
 
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -7,7 +8,11 @@ DATA_DIR = BASE_DIR / "data"
 SEED_MATERIALS_PATH = DATA_DIR / "materials.json"
 RULES_PATH = DATA_DIR / "analysis-rules.json"
 
-STORAGE_DIR = BASE_DIR / "backend" / "storage"
+if os.getenv("VERCEL"):
+    STORAGE_DIR = Path("/tmp/material_intel/storage")
+else:
+    STORAGE_DIR = BASE_DIR / "backend" / "storage"
+
 DB_PATH = STORAGE_DIR / "material_intelligence.db"
 BACKUP_DIR = STORAGE_DIR / "backups"
 
