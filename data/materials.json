@@ -788,9 +788,9 @@
               },
               "charpy_notched_impact": {
                 "value": 3.0,
-                "unit": "kJ/m?",
+                "unit": "kJ/m²",
                 "test_method": "ISO 179/1eA",
-                "test_conditions": "23 ?C, notched",
+                "test_conditions": "23 °C, notched",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
@@ -801,7 +801,7 @@
             "thermal": {
               "hdt_1_8mpa": {
                 "value": 56.0,
-                "unit": "?C",
+                "unit": "°C",
                 "test_method": "ISO 75-1/-2",
                 "test_conditions": "1.80 MPa (Method A)",
                 "data_status": "Verified",
@@ -812,7 +812,7 @@
               },
               "vicat_softening_temp": {
                 "value": 152.0,
-                "unit": "?C",
+                "unit": "°C",
                 "test_method": "ISO 306",
                 "test_conditions": "10 N (VST/A50)",
                 "data_status": "Verified",
@@ -827,7 +827,7 @@
                 "value": 0.905,
                 "unit": "g/cm³",
                 "test_method": "ISO 1183",
-                "test_conditions": "23 ?C",
+                "test_conditions": "23 °C",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
@@ -838,7 +838,7 @@
                 "value": 47.0,
                 "unit": "g/10 min",
                 "test_method": "ISO 1133",
-                "test_conditions": "230 ?C / 2.16 kg",
+                "test_conditions": "230 °C / 2.16 kg",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
@@ -3131,19 +3131,19 @@
               },
               "charpy_notched_impact": {
                 "value": 13.0,
-                "unit": "kJ/m?",
+                "unit": "kJ/m²",
                 "test_method": "ISO 179/1eA",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "LyondellBasell Hostalen ACP 5831 D Technical Data Sheet (ISO)",
-                "test_conditions": "23 ?C, notched"
+                "test_conditions": "23 °C, notched"
               }
             },
             "thermal": {
               "vicat_softening_temp": {
                 "value": 127.0,
-                "unit": "?C",
+                "unit": "°C",
                 "test_method": "ISO 306",
                 "data_status": "Verified",
                 "confidence_level": "A",
@@ -3161,7 +3161,7 @@
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "LyondellBasell Hostalen ACP 5831 D Technical Data Sheet (ISO)",
-                "test_conditions": "23 ?C"
+                "test_conditions": "23 °C"
               },
               "melt_flow_rate": {
                 "value": 0.3,
@@ -3171,7 +3171,7 @@
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "LyondellBasell Hostalen ACP 5831 D Technical Data Sheet (ISO)",
-                "test_conditions": "190 ?C / 2.16 kg"
+                "test_conditions": "190 °C / 2.16 kg"
               }
             },
             "processing": {},
@@ -3338,12 +3338,12 @@
           }
         },
         {
-          "manufacturer": "R?hm GmbH",
+          "manufacturer": "Röhm GmbH",
           "grade": "PLEXIGLAS® 8N",
           "application": "High-heat-resistance optical injection molding PMMA for automotive lighting, lenses, and light guides",
           "data_type": "Manufacturer Technical Data Sheet",
           "source": {
-            "title": "R?hm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
+            "title": "Röhm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
             "url": "https://www.plexiglas-polymers.com/en/products/plexiglas-molding-compounds/plexiglas-8n",
             "revision_date": "2024-01-10",
             "source_type": "Official Manufacturer Document"
@@ -3364,7 +3364,7 @@
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
-                "source_ref": "R?hm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
+                "source_ref": "Röhm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
                 "test_conditions": "1 mm/min"
               },
               "tensile_strength": {
@@ -3374,18 +3374,18 @@
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
-                "source_ref": "R?hm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
+                "source_ref": "Röhm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
                 "test_conditions": "5 mm/min, at break"
               },
               "charpy_notched_impact": {
                 "value": 1.6,
-                "unit": "kJ/m?",
+                "unit": "kJ/m²",
                 "test_method": "ISO 179/1eA",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
-                "source_ref": "R?hm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
-                "test_conditions": "23 ?C, notched"
+                "source_ref": "Röhm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
+                "test_conditions": "23 °C, notched"
               },
               "elongation_at_break": {
                 "value": 5.5,
@@ -3394,29 +3394,29 @@
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
-                "source_ref": "R?hm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
+                "source_ref": "Röhm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
                 "test_conditions": "5 mm/min"
               }
             },
             "thermal": {
               "hdt_1_8mpa": {
                 "value": 98.0,
-                "unit": "?C",
+                "unit": "°C",
                 "test_method": "ISO 75-1/-2",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
-                "source_ref": "R?hm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
+                "source_ref": "Röhm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
                 "test_conditions": "1.80 MPa (Method A)"
               },
               "vicat_softening_temp": {
                 "value": 108.0,
-                "unit": "?C",
+                "unit": "°C",
                 "test_method": "ISO 306",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
-                "source_ref": "R?hm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
+                "source_ref": "Röhm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
                 "test_conditions": "50 N (VST/B50)"
               }
             },
@@ -3428,18 +3428,18 @@
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
-                "source_ref": "R?hm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
-                "test_conditions": "23 ?C"
+                "source_ref": "Röhm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
+                "test_conditions": "23 °C"
               },
               "melt_volume_rate": {
                 "value": 3.0,
-                "unit": "cm?/10 min",
+                "unit": "cm³/10 min",
                 "test_method": "ISO 1133",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
-                "source_ref": "R?hm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
-                "test_conditions": "230 ?C / 3.8 kg"
+                "source_ref": "Röhm PLEXIGLAS® 8N Product Information / ISO Technical Data Sheet",
+                "test_conditions": "230 °C / 3.8 kg"
               }
             },
             "processing": {},
@@ -3638,29 +3638,29 @@
               },
               "notched_izod_impact": {
                 "value": 1.6,
-                "unit": "kJ/m?",
+                "unit": "kJ/m²",
                 "test_method": "ASTM D256",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "NatureWorks Ingeo™ Biopolymer 3251D Technical Data Sheet",
-                "test_conditions": "23 ?C (16 J/m)"
+                "test_conditions": "23 °C (16 J/m)"
               }
             },
             "thermal": {
               "melting_temperature": {
                 "value": 165.0,
-                "unit": "?C",
+                "unit": "°C",
                 "test_method": "ASTM D3418",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "NatureWorks Ingeo™ Biopolymer 3251D Technical Data Sheet",
-                "test_conditions": "DSC peak (160-170 ?C)"
+                "test_conditions": "DSC peak (160-170 °C)"
               },
               "hdt_0_45mpa": {
                 "value": 55.0,
-                "unit": "?C",
+                "unit": "°C",
                 "test_method": "ASTM E2092",
                 "data_status": "Verified",
                 "confidence_level": "A",
@@ -3678,7 +3678,7 @@
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "NatureWorks Ingeo™ Biopolymer 3251D Technical Data Sheet",
-                "test_conditions": "23 ?C"
+                "test_conditions": "23 °C"
               },
               "melt_flow_rate": {
                 "value": 80.0,
@@ -3688,7 +3688,7 @@
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "NatureWorks Ingeo™ Biopolymer 3251D Technical Data Sheet",
-                "test_conditions": "210 ?C / 2.16 kg"
+                "test_conditions": "210 °C / 2.16 kg"
               }
             },
             "processing": {},
@@ -3892,7 +3892,7 @@
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "Victrex® PEEK 450GL30 Technical Data Sheet (ISO)",
-                "test_conditions": "23 ?C (11.4 GPa)"
+                "test_conditions": "23 °C (11.4 GPa)"
               },
               "tensile_strength": {
                 "value": 180.0,
@@ -3902,17 +3902,17 @@
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "Victrex® PEEK 450GL30 Technical Data Sheet (ISO)",
-                "test_conditions": "23 ?C"
+                "test_conditions": "23 °C"
               },
               "charpy_notched_impact": {
                 "value": 10.0,
-                "unit": "kJ/m?",
+                "unit": "kJ/m²",
                 "test_method": "ISO 179/1eA",
                 "data_status": "Verified",
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "Victrex® PEEK 450GL30 Technical Data Sheet (ISO)",
-                "test_conditions": "23 ?C, notched"
+                "test_conditions": "23 °C, notched"
               },
               "elongation_at_break": {
                 "value": 2.7,
@@ -3922,13 +3922,13 @@
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "Victrex® PEEK 450GL30 Technical Data Sheet (ISO)",
-                "test_conditions": "23 ?C"
+                "test_conditions": "23 °C"
               }
             },
             "thermal": {
               "melting_temperature": {
                 "value": 343.0,
-                "unit": "?C",
+                "unit": "°C",
                 "test_method": "ISO 11357",
                 "data_status": "Verified",
                 "confidence_level": "A",
@@ -3938,7 +3938,7 @@
               },
               "hdt_1_8mpa": {
                 "value": 315.0,
-                "unit": "?C",
+                "unit": "°C",
                 "test_method": "ISO 75-f",
                 "data_status": "Verified",
                 "confidence_level": "A",
@@ -3956,7 +3956,7 @@
                 "confidence_level": "A",
                 "verification_status": "Verified",
                 "source_ref": "Victrex® PEEK 450GL30 Technical Data Sheet (ISO)",
-                "test_conditions": "23 ?C"
+                "test_conditions": "23 °C"
               }
             },
             "processing": {},
