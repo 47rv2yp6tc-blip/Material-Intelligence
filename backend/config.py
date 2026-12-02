@@ -10,6 +10,7 @@ RULES_PATH = DATA_DIR / "analysis-rules.json"
 
 if os.getenv("VERCEL"):
     STORAGE_DIR = Path("/tmp/material_intel/storage")
+    STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 else:
     STORAGE_DIR = BASE_DIR / "backend" / "storage"
 
