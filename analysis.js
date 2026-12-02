@@ -26,6 +26,8 @@ const analyzeButton = document.getElementById("analyzeButton");
 const aiQueryInput = document.getElementById("aiQueryInput");
 const aiSearchButton = document.getElementById("aiSearchButton");
 const multiCompareCheckboxes = document.getElementById("multiCompareCheckboxes");
+const propertyChartResult = document.getElementById("propertyChartResult");
+const chartMetricTabs = document.getElementById("chartMetricTabs");
 const multiComparisonResult = document.getElementById("multiComparisonResult");
 const aiReportResult = document.getElementById("aiReportResult");
 
@@ -37,6 +39,7 @@ const comparisonResult = document.getElementById("comparisonResult");
 const reliabilityResult = document.getElementById("reliabilityResult");
 
 let materials = [];
+let activeChartMetric = "all";
 
 function isSafeHttpUrl(url) {
     if (typeof url !== "string" || !url.trim()) {
@@ -78,7 +81,9 @@ function renderMultiCompareCheckboxes() {
         cb.value = mat.id;
         cb.checked = true;
         cb.addEventListener("change", () => {
-            renderMultiMaterialComparison(getSelectedMultiMaterialIds());
+            const ids = getSelectedMultiMaterialIds();
+            renderPropertyComparisonChart(ids, activeChartMetric);
+            renderMultiMaterialComparison(ids);
         });
 
         wrap.appendChild(cb);
@@ -122,7 +127,9 @@ async function loadMaterials() {
 
         populateMaterialOptions();
         renderMultiCompareCheckboxes();
-        renderMultiMaterialComparison(getSelectedMultiMaterialIds());
+        const initialIds = getSelectedMultiMaterialIds();
+        renderPropertyComparisonChart(initialIds, activeChartMetric);
+        renderMultiMaterialComparison(initialIds);
 
         const urlParams = new URLSearchParams(window.location.search);
         const initialQuery = (urlParams.get("q") || "").trim();
@@ -135,7 +142,7 @@ async function loadMaterials() {
         console.error("Database loading error:", error);
 
         comparisonResult.textContent =
-            "Unable to load material database. Please check Live Server and materials.json.";
+            "無法載入材料資料庫，請確認後端伺服器與 materials.json 是否正常。";
 
         reliabilityResult.textContent =
             error.message;
@@ -156,7 +163,7 @@ function populateMaterialOptions() {
 
         const defaultOption = document.createElement("option");
         defaultOption.value = "";
-        defaultOption.textContent = "Select material";
+        defaultOption.textContent = "請選擇材料";
 
         select.appendChild(defaultOption);
 
@@ -543,21 +550,21 @@ function analyzeMaterials() {
 
     if (!idA || !idB) {
         comparisonResult.textContent =
-            "Please select two materials first.";
+            "請先選擇兩項材料。";
         reliabilityResult.textContent =
-            "Data reliability information will appear here.";
+            "來源可信度與資料限制說明將顯示於此。";
         propertyCount.textContent = "--";
-        reliabilityStatus.textContent = "Pending";
+        reliabilityStatus.textContent = "待分析";
         return;
     }
 
     if (idA === idB) {
         comparisonResult.textContent =
-            "Please select two different materials.";
+            "請選擇兩項不同的材料進行差異比對。";
         reliabilityResult.textContent =
-            "Select two distinct materials to evaluate reliability.";
+            "請選擇兩項不同材料以評估來源可信度。";
         propertyCount.textContent = "--";
-        reliabilityStatus.textContent = "Pending";
+        reliabilityStatus.textContent = "待分析";
         return;
     }
 
@@ -631,19 +638,19 @@ function buildComparisonTable(materialA, materialB, mapA, mapB, keys, showCatego
 
     const headers = showCategory
         ? [
-            "Category",
-            "Property",
+            "分類",
+            "物性項目",
             materialA.id,
             materialB.id,
-            "Test Method & Conditions",
-            "Comparison Status & Details"
+            "測試標準與條件",
+            "比對狀態與差異"
         ]
         : [
-            "Guideline",
+            "建議項目",
             materialA.id,
             materialB.id,
-            "Reference Notes",
-            "Comparison Status & Details"
+            "參考備註",
+            "比對狀態與差異"
         ];
 
     const thead = document.createElement("thead");
@@ -716,7 +723,7 @@ function displayComparison(
         const noMeasured = document.createElement("p");
         noMeasured.className = "muted-notice";
         noMeasured.textContent =
-            "No measured engineering property data is currently available for comparison.";
+            "目前無可對照之實測工程物性紀錄。";
         comparisonResult.appendChild(noMeasured);
         propertyCount.textContent = "0 / 0";
     } else {
@@ -738,12 +745,12 @@ function displayComparison(
         procSection.className = "processing-reference-section";
 
         const procTitle = document.createElement("h3");
-        procTitle.textContent = "Recommended Processing Conditions (Non-Measured Reference)";
+        procTitle.textContent = "建議加工條件（非實測物性參考）";
 
         const procDesc = document.createElement("p");
         procDesc.className = "section-description";
         procDesc.textContent =
-            "Processing guidelines are kept separate from measured material properties and are not treated as experimental property measurements.";
+            "加工指引與實測材料物性分開呈現，不應視為實驗室量測物性值。";
 
         const { wrapper } = buildComparisonTable(
             materialA,
@@ -863,10 +870,262 @@ function displayReliability(
     });
 
     if (levels.length === 0) {
-        reliabilityStatus.textContent = "Insufficient";
+        reliabilityStatus.textContent = "資料不足";
     } else {
         reliabilityStatus.textContent = levels.join(" / ");
     }
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+const CHART_METRICS = [
+    {
+        id: "tensile_strength",
+        title: "拉伸強度 Tensile Strength (MPa)",
+        subtitle: "機械強度指標（僅繪製經確認實測值）",
+        keys: ["tensile_strength"],
+        fallbackKeys: ["tensile_strength_test"],
+        unit: "MPa",
+        barColor: "#2876a8"
+    },
+    {
+        id: "modulus",
+        title: "彈性模數 Tensile / Flexural Modulus (MPa)",
+        subtitle: "剛性指標（僅繪製經確認實測值）",
+        keys: ["tensile_modulus", "flexural_modulus", "elastic_modulus"],
+        fallbackKeys: [],
+        unit: "MPa",
+        barColor: "#1f7a4c"
+    },
+    {
+        id: "pcr_content",
+        title: "消費後再生比例 PCR Content (%)",
+        subtitle: "永續循環指標（例如 EN 15343:2007）",
+        keys: ["pcr_content", "recycled_content", "post_consumer_recycled_content"],
+        fallbackKeys: [],
+        unit: "%",
+        barColor: "#0f766e"
+    }
+];
+
+function extractNumericForChart(prop) {
+    if (!prop || typeof prop !== "object") {
+        return null;
+    }
+    if (typeof prop.value === "number" && Number.isFinite(prop.value)) {
+        return prop.value;
+    }
+    if (typeof prop.min === "number" && typeof prop.max === "number") {
+        return (prop.min + prop.max) / 2;
+    }
+    if (typeof prop.min === "number" && Number.isFinite(prop.min)) {
+        return prop.min;
+    }
+    if (typeof prop.max === "number" && Number.isFinite(prop.max)) {
+        return prop.max;
+    }
+    if (typeof prop.limit === "number" && Number.isFinite(prop.limit)) {
+        return prop.limit;
+    }
+    return null;
+}
+
+function isAiEstimatedForChart(prop) {
+    return String(prop?.verification_status || "").trim() === "AI Estimated";
+}
+
+function isConfirmedPropertyForChart(prop) {
+    const status = String(prop?.verification_status || "").trim();
+    return (
+        status === "Source Confirmed" ||
+        status === "Cross-checked" ||
+        status === "Experimentally Verified"
+    );
+}
+
+/**
+ * Render native offline SVG horizontal bar charts for selected materials.
+ */
+function renderPropertyComparisonChart(selectedIds, metricFilter = "all") {
+    if (!propertyChartResult) {
+        return;
+    }
+
+    const selectedMaterials = selectedIds
+        .map(id => getMaterial(id))
+        .filter(Boolean);
+
+    if (selectedMaterials.length === 0) {
+        propertyChartResult.textContent = "請至少勾選一項材料以檢視視覺對比圖表。";
+        return;
+    }
+
+    const metricsToShow = metricFilter === "all"
+        ? CHART_METRICS
+        : CHART_METRICS.filter(m => m.id === metricFilter);
+
+    const cards = [];
+
+    metricsToShow.forEach(metric => {
+        const card = document.createElement("div");
+        card.className = "chart-metric-card";
+
+        const title = document.createElement("div");
+        title.className = "chart-metric-title";
+        title.textContent = metric.title;
+        card.appendChild(title);
+
+        const sub = document.createElement("div");
+        sub.className = "chart-metric-sub";
+        sub.textContent = metric.subtitle;
+        card.appendChild(sub);
+
+        const rowsData = selectedMaterials.map(mat => {
+            const pMap = collectMaterialMeasuredMap(mat);
+            let prop = null;
+            for (const key of metric.keys) {
+                if (pMap.has(key)) {
+                    prop = pMap.get(key);
+                    break;
+                }
+            }
+            if (!prop) {
+                for (const fk of metric.fallbackKeys) {
+                    if (pMap.has(fk)) {
+                        prop = pMap.get(fk);
+                        break;
+                    }
+                }
+            }
+
+            if (!prop || String(prop.data_status || "").toLowerCase().includes("missing")) {
+                return { material: mat, state: "missing", numeric: null, label: "未公開 / 缺漏（不推估）" };
+            }
+
+            if (isAiEstimatedForChart(prop)) {
+                return {
+                    material: mat,
+                    state: "ai_estimated",
+                    numeric: null,
+                    label: "AI 預估・非實測（不推估）"
+                };
+            }
+
+            const num = extractNumericForChart(prop);
+            if (num === null) {
+                return { material: mat, state: "missing", numeric: null, label: "未公開 / 缺漏（不推估）" };
+            }
+
+            const confirmed = isConfirmedPropertyForChart(prop);
+            return {
+                material: mat,
+                state: confirmed ? "confirmed" : "unverified_published",
+                numeric: num,
+                prop,
+                label: `${formatProperty(prop)}${prop.test_method ? ` (${prop.test_method})` : ""}${confirmed ? "" : " · 待複核"}`
+            };
+        });
+
+        const maxVal = Math.max(
+            1,
+            ...rowsData
+                .filter(r => (r.state === "confirmed" || r.state === "unverified_published") && r.numeric > 0)
+                .map(r => r.numeric)
+        );
+
+        const rowHeight = 36;
+        const svgWidth = 460;
+        const svgHeight = rowsData.length * rowHeight + 8;
+        const trackX = 56;
+        const trackWidth = 175;
+
+        const svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("viewBox", `0 0 ${svgWidth} ${svgHeight}`);
+        svg.setAttribute("class", "chart-svg");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", metric.title);
+
+        rowsData.forEach((row, idx) => {
+            const y = idx * rowHeight + 6;
+            const g = document.createElementNS(SVG_NS, "g");
+
+            const nameText = document.createElementNS(SVG_NS, "text");
+            nameText.setAttribute("x", "2");
+            nameText.setAttribute("y", String(y + 16));
+            nameText.setAttribute("font-size", "12");
+            nameText.setAttribute("font-weight", "700");
+            nameText.setAttribute("fill", "#203d59");
+            nameText.textContent = row.material.id;
+            g.appendChild(nameText);
+
+            if (row.state === "confirmed" || row.state === "unverified_published") {
+                const bgTrack = document.createElementNS(SVG_NS, "rect");
+                bgTrack.setAttribute("x", String(trackX));
+                bgTrack.setAttribute("y", String(y + 3));
+                bgTrack.setAttribute("width", String(trackWidth));
+                bgTrack.setAttribute("height", "18");
+                bgTrack.setAttribute("rx", "4");
+                bgTrack.setAttribute("fill", "#eef3f8");
+                g.appendChild(bgTrack);
+
+                const barW = Math.max(8, Math.round((row.numeric / maxVal) * trackWidth));
+                const bar = document.createElementNS(SVG_NS, "rect");
+                bar.setAttribute("x", String(trackX));
+                bar.setAttribute("y", String(y + 3));
+                bar.setAttribute("width", String(barW));
+                bar.setAttribute("height", "18");
+                bar.setAttribute("rx", "4");
+                bar.setAttribute("fill", metric.barColor);
+                if (row.state === "unverified_published") {
+                    bar.setAttribute("fill-opacity", "0.55");
+                    bar.setAttribute("stroke", metric.barColor);
+                    bar.setAttribute("stroke-dasharray", "3,2");
+                }
+
+                const tooltip = document.createElementNS(SVG_NS, "title");
+                tooltip.textContent = `${row.material.id}: ${row.label}`;
+                bar.appendChild(tooltip);
+                g.appendChild(bar);
+
+                const valText = document.createElementNS(SVG_NS, "text");
+                valText.setAttribute("x", String(trackX + trackWidth + 8));
+                valText.setAttribute("y", String(y + 16));
+                valText.setAttribute("font-size", "10.5");
+                valText.setAttribute("font-weight", "700");
+                valText.setAttribute("fill", row.state === "confirmed" ? "#1f3b57" : "#92400e");
+                valText.textContent = row.label;
+                g.appendChild(valText);
+            } else {
+                const isAi = row.state === "ai_estimated";
+                const missTrack = document.createElementNS(SVG_NS, "rect");
+                missTrack.setAttribute("x", String(trackX));
+                missTrack.setAttribute("y", String(y + 3));
+                missTrack.setAttribute("width", String(trackWidth));
+                missTrack.setAttribute("height", "18");
+                missTrack.setAttribute("rx", "4");
+                missTrack.setAttribute("fill", isAi ? "#fffbeb" : "#fff5f5");
+                missTrack.setAttribute("stroke", isAi ? "#f59e0b" : "#fca5a5");
+                missTrack.setAttribute("stroke-dasharray", "4,3");
+                g.appendChild(missTrack);
+
+                const missText = document.createElementNS(SVG_NS, "text");
+                missText.setAttribute("x", String(trackX + 8));
+                missText.setAttribute("y", String(y + 15.5));
+                missText.setAttribute("font-size", "10.5");
+                missText.setAttribute("font-weight", "700");
+                missText.setAttribute("fill", isAi ? "#92400e" : "#991b1b");
+                missText.textContent = row.label;
+                g.appendChild(missText);
+            }
+
+            svg.appendChild(g);
+        });
+
+        card.appendChild(svg);
+        cards.push(card);
+    });
+
+    propertyChartResult.replaceChildren(...cards);
 }
 
 /**
@@ -950,7 +1209,7 @@ function renderMultiMaterialComparison(selectedIds) {
 
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
-    ["Category", "Property / Indicator", ...selectedMaterials.map(m => `${m.id} (${m.type})`)].forEach(title => {
+    ["物性分類", "指標項目", ...selectedMaterials.map(m => `${m.id} (${m.type})`)].forEach(title => {
         const th = document.createElement("th");
         th.textContent = title;
         headerRow.appendChild(th);
@@ -962,8 +1221,8 @@ function renderMultiMaterialComparison(selectedIds) {
 
     // Sustainability & Recycling row
     const sustainRow = document.createElement("tr");
-    sustainRow.appendChild(createCell("Sustainability"));
-    sustainRow.appendChild(createCell("Type / Recycling / PCR"));
+    sustainRow.appendChild(createCell("永續性指標"));
+    sustainRow.appendChild(createCell("材料類型 / 回收製程 / PCR"));
     selectedMaterials.forEach(mat => {
         const td = document.createElement("td");
         const typeBadge = document.createElement("span");
@@ -978,7 +1237,7 @@ function renderMultiMaterialComparison(selectedIds) {
         td.appendChild(procDiv);
 
         const pMap = materialPropMaps.get(mat.id);
-        const pcrProp = pMap.get("pcr_content") || pMap.get("recycled_content");
+        const pcrProp = pMap.get("post_consumer_recycled_content") || pMap.get("pcr_content") || pMap.get("recycled_content");
         const pcrDiv = document.createElement("div");
         pcrDiv.className = "prop-meta";
         if (pcrProp) {
@@ -993,8 +1252,8 @@ function renderMultiMaterialComparison(selectedIds) {
 
     // Commercial Grade & Source row
     const gradeRow = document.createElement("tr");
-    gradeRow.appendChild(createCell("Traceability"));
-    gradeRow.appendChild(createCell("Commercial Grade & TDS"));
+    gradeRow.appendChild(createCell("資料追溯性"));
+    gradeRow.appendChild(createCell("商用牌號與原廠 TDS"));
     selectedMaterials.forEach(mat => {
         const td = document.createElement("td");
         const grades = Array.isArray(mat.grade_records) ? mat.grade_records : [];
@@ -1101,7 +1360,51 @@ function renderMultiMaterialComparison(selectedIds) {
 }
 
 /**
- * Safely render simple Markdown text into structured DOM nodes without innerHTML.
+ * Append inline Markdown tokens (**bold**, `code`, [label](url)) safely via DOM nodes.
+ */
+function appendFormattedInline(parentEl, text) {
+    const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = tokenRegex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+            parentEl.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+
+        const token = match[0];
+        if (token.startsWith("**") && token.endsWith("**")) {
+            const strong = document.createElement("strong");
+            strong.textContent = token.slice(2, -2);
+            parentEl.appendChild(strong);
+        } else if (token.startsWith("`") && token.endsWith("`")) {
+            const code = document.createElement("code");
+            code.textContent = token.slice(1, -1);
+            parentEl.appendChild(code);
+        } else if (token.startsWith("[")) {
+            const linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(token);
+            if (linkMatch && isSafeHttpUrl(linkMatch[2])) {
+                const a = document.createElement("a");
+                a.href = linkMatch[2];
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                a.textContent = linkMatch[1];
+                parentEl.appendChild(a);
+            } else {
+                parentEl.appendChild(document.createTextNode(token));
+            }
+        }
+
+        lastIndex = tokenRegex.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+        parentEl.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+}
+
+/**
+ * Safely render Markdown text into rich structured HTML DOM nodes (zero raw ### / **).
  */
 function renderSafeMarkdown(markdownText) {
     const box = document.createElement("div");
@@ -1117,49 +1420,70 @@ function renderSafeMarkdown(markdownText) {
     };
 
     lines.forEach(rawLine => {
-        const line = rawLine.trim();
-        if (!line) {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
             flushList();
             return;
         }
-        if (line === "---") {
+        if (trimmed === "---") {
             flushList();
             box.appendChild(document.createElement("hr"));
             return;
         }
-        if (line.startsWith("#### ")) {
+        if (trimmed.includes("AI 輔助決策聲明")) {
+            flushList();
+            const banner = document.createElement("div");
+            banner.className = "ai-disclaimer-banner";
+            appendFormattedInline(banner, trimmed);
+            box.appendChild(banner);
+            return;
+        }
+        if (trimmed.startsWith("#### ")) {
             flushList();
             const h4 = document.createElement("h4");
-            h4.textContent = line.slice(5);
+            appendFormattedInline(h4, trimmed.slice(5));
             box.appendChild(h4);
             return;
         }
-        if (line.startsWith("### ")) {
+        if (trimmed.startsWith("### ")) {
             flushList();
             const h3 = document.createElement("h3");
-            h3.textContent = line.slice(4);
+            appendFormattedInline(h3, trimmed.slice(4));
             box.appendChild(h3);
             return;
         }
-        if (line.startsWith("## ")) {
+        if (trimmed.startsWith("## ")) {
             flushList();
             const h2 = document.createElement("h2");
-            h2.textContent = line.slice(3);
+            appendFormattedInline(h2, trimmed.slice(3));
             box.appendChild(h2);
             return;
         }
-        if (line.startsWith("- ") || line.startsWith("* ")) {
-            if (!currentList) {
+        if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+            if (!currentList || currentList.tagName !== "UL") {
+                flushList();
                 currentList = document.createElement("ul");
             }
             const li = document.createElement("li");
-            li.textContent = line.slice(2).replaceAll("**", "").replaceAll("`", "");
+            appendFormattedInline(li, trimmed.slice(2));
             currentList.appendChild(li);
             return;
         }
+        const orderedMatch = /^\d+\.\s+(.+)$/.exec(trimmed);
+        if (orderedMatch) {
+            if (!currentList || currentList.tagName !== "OL") {
+                flushList();
+                currentList = document.createElement("ol");
+            }
+            const li = document.createElement("li");
+            appendFormattedInline(li, orderedMatch[1]);
+            currentList.appendChild(li);
+            return;
+        }
+
         flushList();
         const p = document.createElement("p");
-        p.textContent = line.replaceAll("**", "").replaceAll("`", "");
+        appendFormattedInline(p, trimmed);
         box.appendChild(p);
     });
 
@@ -1178,7 +1502,9 @@ async function runAiRecommendation(queryText) {
     }
 
     const selectedIds = getSelectedMultiMaterialIds();
-    renderMultiMaterialComparison(selectedIds.length ? selectedIds : materials.map(m => m.id));
+    const targetIds = selectedIds.length ? selectedIds : materials.map(m => m.id);
+    renderPropertyComparisonChart(targetIds, activeChartMetric);
+    renderMultiMaterialComparison(targetIds);
 
     aiSearchButton.disabled = true;
     aiSearchButton.textContent = "分析中…";
@@ -1202,7 +1528,7 @@ async function runAiRecommendation(queryText) {
         aiReportResult.textContent = `AI 選材分析失敗：${err.message}`;
     } finally {
         aiSearchButton.disabled = false;
-        aiSearchButton.textContent = "智慧選材分析";
+        aiSearchButton.textContent = "執行智慧選材分析";
     }
 }
 
@@ -1387,6 +1713,17 @@ document.querySelectorAll(".preset-chip").forEach(btn => {
         runAiRecommendation(q);
     });
 });
+
+if (chartMetricTabs) {
+    chartMetricTabs.querySelectorAll(".chart-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+            chartMetricTabs.querySelectorAll(".chart-tab").forEach(t => t.classList.remove("active"));
+            tab.classList.add("active");
+            activeChartMetric = tab.getAttribute("data-metric") || "all";
+            renderPropertyComparisonChart(getSelectedMultiMaterialIds(), activeChartMetric);
+        });
+    });
+}
 
 /**
  * Initialize application.

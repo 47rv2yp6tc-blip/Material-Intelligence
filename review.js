@@ -55,19 +55,54 @@ function formatIso(isoStr) {
 
 function statusBadge(status) {
     const map = { pending: 'badge-pending', approved: 'badge-approved', rejected: 'badge-rejected' };
-    return badge(status || '?', map[status] || 'badge-pending');
+    const labels = { pending: '待審核', approved: '已核准', rejected: '已駁回' };
+    return badge(labels[status] || status || '?', map[status] || 'badge-pending');
 }
 
 function confidenceBadge(level) {
-    return badge(`Level ${level || '?'}`, ({ A: 'badge-A', B: 'badge-B', C: 'badge-C', D: 'badge-D' })[level] || 'badge-D');
+    return badge(`可信度 ${level || '?'}`, ({ A: 'badge-A', B: 'badge-B', C: 'badge-C', D: 'badge-D' })[level] || 'badge-D');
 }
 
-// ── API ───────────────────────────────────────────────────────
+// ── API & Role Token ──────────────────────────────────────────
+
+function getActiveBearerToken() {
+    const input = $('review-api-token');
+    const typed = input ? input.value.trim() : '';
+    if (typed) return typed;
+    if (window.MaterialDemoRole) return window.MaterialDemoRole.getToken();
+    return '';
+}
+
+function syncTokenBarWithRole() {
+    const statusEl = $('review-role-status');
+    const tokenInput = $('review-api-token');
+    if (window.MaterialDemoRole) {
+        const info = window.MaterialDemoRole.getRoleInfo();
+        if (statusEl) {
+            statusEl.textContent = info.fullLabel;
+        }
+        if (tokenInput) {
+            tokenInput.value = window.MaterialDemoRole.getToken();
+        }
+    }
+}
+
+function buildAuthHeaders(extra = {}) {
+    const headers = { ...extra };
+    const token = getActiveBearerToken();
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+}
 
 async function apiGet(path) {
-    const res = await fetch(path);
+    const res = await fetch(path, { headers: buildAuthHeaders() });
     if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        if (res.status === 401 || res.status === 403) {
+            throw new Error('權限不足或尚未驗證（401/403）— 請於右上角切換展示身分為「審核員」，或填入有效審核金鑰。');
+        }
         throw new Error(data.detail || `HTTP ${res.status}`);
     }
     return res.json();
@@ -76,11 +111,16 @@ async function apiGet(path) {
 async function apiPost(path, body) {
     const res = await fetch(path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+    if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+            throw new Error('權限不足或尚未驗證（401/403）— 僅「審核員 (Reviewer)」或「管理員」可執行核准／駁回。');
+        }
+        throw new Error(data.detail || `HTTP ${res.status}`);
+    }
     return data;
 }
 
@@ -113,7 +153,7 @@ async function loadQueue() {
             listEl.appendChild(renderQueueItem(item));
         }
     } catch (err) {
-        $('queue-error').textContent = `Failed to load review queue: ${err.message}`;
+        $('queue-error').textContent = `無法載入審核佇列：${err.message}`;
         $('queue-error').classList.remove('hidden');
     } finally {
         $('queue-loading').classList.add('hidden');
@@ -126,11 +166,11 @@ function renderQueueItem(item) {
 
     // Info column
     const info = el('div', { className: 'queue-item-info' });
-    const typeLine = `${item.submission_type || '?'}` + (item.target_material_id ? ` → ${item.target_material_id}` : '');
+    const typeLine = `#${item.id} ${item.submission_type || '?'}` + (item.target_material_id ? ` → ${item.target_material_id}` : '');
     info.appendChild(el('p', { className: 'queue-item-title', textContent: typeLine }));
     info.appendChild(el('p', {
         className: 'queue-item-sub',
-        textContent: `Submitted by: ${item.submitted_by || '?'} | ${formatIso(item.created_at)}`,
+        textContent: `提案者：${item.submitted_by || '?'} ｜ 時間：${formatIso(item.created_at)}`,
     }));
     row.appendChild(info);
 
@@ -138,8 +178,8 @@ function renderQueueItem(item) {
     const badges = el('div', { className: 'queue-item-badges' });
     badges.appendChild(statusBadge(item.status));
     badges.appendChild(confidenceBadge(item.confidence_level));
-    if (item.is_ai_generated) badges.appendChild(badge('AI', 'badge-ai'));
-    else badges.appendChild(badge('Human', 'badge-human'));
+    if (item.is_ai_generated) badges.appendChild(badge('AI 推測', 'badge-ai'));
+    else badges.appendChild(badge('人工補充', 'badge-human'));
     row.appendChild(badges);
 
     // Click → show detail
@@ -192,32 +232,32 @@ async function openDetailPanel(itemId) {
         const item = await apiGet(`/api/review-queue/${itemId}`);
         renderDetailPanel(item);
     } catch (err) {
-        $('detail-error').textContent = `Failed to load item: ${err.message}`;
+        $('detail-error').textContent = `載入提案詳情失敗：${err.message}`;
         $('detail-error').classList.remove('hidden');
     }
 }
 
 function renderDetailPanel(item) {
     // Header
-    $('detail-title').textContent = `Proposal #${item.id}: ${item.submission_type}`;
+    $('detail-title').textContent = `提案 #${item.id}：${item.submission_type}`;
     $('detail-meta').textContent = [
-        `Status: ${item.status}`,
-        `Target: ${item.target_material_id || '—'}`,
-        `Submitted: ${formatIso(item.created_at)}`,
-        item.reviewer ? `Reviewed by: ${item.reviewer} @ ${formatIso(item.reviewed_at)}` : null,
+        `狀態：${item.status}`,
+        `目標材料：${item.target_material_id || '—'}`,
+        `提交時間：${formatIso(item.created_at)}`,
+        item.reviewer ? `審核人員：${item.reviewer} @ ${formatIso(item.reviewed_at)}` : null,
     ].filter(Boolean).join('  ·  ');
 
     // Source info table
     const sourceInfo = item.source_info || {};
     populateTable('detail-source-table', [
-        ['Submitted By', item.submitted_by],
-        ['Is AI Generated', item.is_ai_generated ? '⚠ Yes — AI Generated' : 'No — Human submitted'],
-        ['Confidence Level', item.confidence_level],
-        ['Verification Status', item.verification_status],
-        ['Source Title', sourceInfo.title || null],
-        ['Source URL', sourceInfo.url ? safeLink(sourceInfo.url, sourceInfo.url) : null],
-        ['Source Notes', sourceInfo.notes || null],
-        ['Review Notes', item.review_notes || null],
+        ['提案者 (Submitted By)', item.submitted_by],
+        ['資料來源屬性', item.is_ai_generated ? '⚠ AI 生成 / 推估' : '人工填報實測資料'],
+        ['可信度等級', item.confidence_level],
+        ['驗證狀態', item.verification_status],
+        ['來源文件標題', sourceInfo.title || null],
+        ['原廠來源網址', sourceInfo.url ? safeLink(sourceInfo.url, sourceInfo.url) : null],
+        ['來源備註', sourceInfo.notes || null],
+        ['審核備註', item.review_notes || null],
     ]);
 
     // AI warning
@@ -257,12 +297,12 @@ const DISALLOWED = new Set(['ai', 'auto', 'automatic', 'bot', 'system_auto']);
 function getReviewerName() {
     const name = ($('reviewer-name').value || '').trim();
     if (!name) {
-        $('err-reviewer').textContent = 'Reviewer name is required.';
+        $('err-reviewer').textContent = '請填寫審核人員姓名。';
         $('reviewer-name').classList.add('invalid');
         return null;
     }
     if (DISALLOWED.has(name.toLowerCase())) {
-        $('err-reviewer').textContent = 'Reviewer name must be a human identifier (not "ai", "auto", etc.).';
+        $('err-reviewer').textContent = '審核人員必須為真實人類識別名稱（禁止 ai、auto、bot 等）。';
         $('reviewer-name').classList.add('invalid');
         return null;
     }
@@ -276,7 +316,7 @@ async function handleApprove() {
     if (!reviewer) return;
 
     const confirmed = window.confirm(
-        `Confirm APPROVE proposal #${selectedItemId}?\n\nReviewer: ${reviewer}\n\nThis will write the data into the official database.`
+        `確定核准提案 #${selectedItemId}？\n\n審核人員：${reviewer}\n\n核准後將正式寫入 SQLite 官方材料資料庫。`
     );
     if (!confirmed) return;
 
@@ -289,13 +329,13 @@ async function handleApprove() {
             reviewer,
             review_notes: $('review-notes').value.trim() || null,
         });
-        $('detail-success').textContent = `✓ Proposal #${selectedItemId} approved. Data has been written to the official database.`;
+        $('detail-success').textContent = `✓ 已核准提案 #${selectedItemId}，實測資料已寫入正式資料庫並紀錄於稽核日誌。`;
         $('detail-success').classList.remove('hidden');
         $('decision-section').classList.add('hidden');
         await loadQueue();
         await loadAuditLogs();
     } catch (err) {
-        $('detail-error').textContent = `Approval failed: ${err.message}`;
+        $('detail-error').textContent = `核准失敗：${err.message}`;
         $('detail-error').classList.remove('hidden');
     } finally {
         setDecisionButtons(false);
@@ -308,13 +348,13 @@ async function handleReject() {
 
     const notes = ($('review-notes').value || '').trim();
     if (!notes) {
-        $('err-notes').textContent = 'Rejection reason is required.';
+        $('err-notes').textContent = '駁回提案時必須填寫原因。';
         return;
     }
     $('err-notes').textContent = '';
 
     const confirmed = window.confirm(
-        `Confirm REJECT proposal #${selectedItemId}?\n\nReviewer: ${reviewer}\nReason: ${notes}\n\nThe record will be retained in the audit log.`
+        `確定駁回提案 #${selectedItemId}？\n\n審核人員：${reviewer}\n原因：${notes}\n\n此筆駁回紀錄將保留於稽核日誌。`
     );
     if (!confirmed) return;
 
@@ -327,13 +367,13 @@ async function handleReject() {
             reviewer,
             review_notes: notes,
         });
-        $('detail-success').textContent = `✗ Proposal #${selectedItemId} rejected. Record preserved in audit log.`;
+        $('detail-success').textContent = `✗ 已駁回提案 #${selectedItemId}，紀錄已保存於稽核日誌。`;
         $('detail-success').classList.remove('hidden');
         $('decision-section').classList.add('hidden');
         await loadQueue();
         await loadAuditLogs();
     } catch (err) {
-        $('detail-error').textContent = `Rejection failed: ${err.message}`;
+        $('detail-error').textContent = `駁回失敗：${err.message}`;
         $('detail-error').classList.remove('hidden');
     } finally {
         setDecisionButtons(false);
@@ -343,8 +383,8 @@ async function handleReject() {
 function setDecisionButtons(disabled) {
     $('btn-approve').disabled = disabled;
     $('btn-reject').disabled = disabled;
-    $('btn-approve').textContent = disabled ? 'Processing…' : '✓ Approve';
-    $('btn-reject').textContent = disabled ? 'Processing…' : '✗ Reject';
+    $('btn-approve').textContent = disabled ? '處理中…' : '✓ 核准並寫入資料庫';
+    $('btn-reject').textContent = disabled ? '處理中…' : '✗ 駁回提案';
 }
 
 // ── Audit Logs ───────────────────────────────────────────────
@@ -406,7 +446,7 @@ async function loadAuditLogs() {
             tbody.appendChild(tr);
         }
     } catch (err) {
-        $('audit-error').textContent = `Failed to load audit logs: ${err.message}`;
+        $('audit-error').textContent = `無法載入稽核紀錄：${err.message}`;
         $('audit-error').classList.remove('hidden');
     } finally {
         $('audit-loading').classList.add('hidden');
@@ -416,8 +456,29 @@ async function loadAuditLogs() {
 // ── Init ─────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
+    syncTokenBarWithRole();
     loadQueue();
     loadAuditLogs();
+
+    window.addEventListener('mi-role-changed', () => {
+        syncTokenBarWithRole();
+        $('detail-panel').classList.add('hidden');
+        selectedItemId = null;
+        loadQueue();
+        loadAuditLogs();
+    });
+
+    const applyTokenBtn = $('btn-apply-token');
+    if (applyTokenBtn) {
+        applyTokenBtn.addEventListener('click', () => {
+            const custom = ($('review-api-token')?.value || '').trim();
+            if (window.MaterialDemoRole) {
+                window.MaterialDemoRole.setCustomToken(custom);
+            }
+            loadQueue();
+            loadAuditLogs();
+        });
+    }
 
     // Tab switching
     document.querySelectorAll('.tab').forEach(tab => {

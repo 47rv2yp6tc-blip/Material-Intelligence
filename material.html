@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Material Details | Material Intelligence</title>
+    <title>材料詳情 | Material Intelligence</title>
 
     <link rel="stylesheet" href="material.css">
 </head>
@@ -14,26 +14,29 @@
 
     <nav class="navbar">
         <a href="index.html" class="logo">Material Intelligence</a>
-        <div class="nav-links">
-            <a href="index.html">Home</a>
-            <a href="index.html#materials" class="active">Materials</a>
-            <a href="analysis.html">Analysis</a>
-            <a href="sources.html">Data Sources</a>
-            <a href="review.html">Review Center</a>
+        <div class="nav-right">
+            <div class="nav-links">
+                <a href="index.html">首頁總覽</a>
+                <a href="index.html#materials" class="active">材料資料庫</a>
+                <a href="analysis.html">智慧選材分析</a>
+                <a href="sources.html">資料來源</a>
+                <a href="review.html">審核中心</a>
+            </div>
+            <div class="demo-role-switcher" aria-label="展示身分切換"></div>
         </div>
     </nav>
 
     <main class="container">
 
         <a href="index.html" class="back-link">
-            ← Back to Materials
+            ← 返回材料資料庫
         </a>
 
         <section class="material-header">
 
-            <div class="material-tag" id="materialType">Loading...</div>
+            <div class="material-tag" id="materialType">載入中…</div>
 
-            <h1 id="materialId">Loading...</h1>
+            <h1 id="materialId">載入中…</h1>
 
             <h2 id="materialName"></h2>
 
@@ -43,27 +46,27 @@
 
         <section class="info-section">
 
-            <h2>Basic Information</h2>
+            <h2>基本資訊</h2>
 
             <div class="info-grid">
 
                 <div class="info-card">
-                    <span>Material ID</span>
+                    <span>材料代號 (Material ID)</span>
                     <strong id="infoId">-</strong>
                 </div>
 
                 <div class="info-card">
-                    <span>Material Type</span>
+                    <span>材料類型 (Type)</span>
                     <strong id="infoType">-</strong>
                 </div>
 
                 <div class="info-card">
-                    <span>Category</span>
+                    <span>高分子分類 (Category)</span>
                     <strong id="infoCategory">-</strong>
                 </div>
 
                 <div class="info-card">
-                    <span>Recycling Process</span>
+                    <span>回收製程 (Recycling Process)</span>
                     <strong id="infoProcess">-</strong>
                 </div>
 
@@ -71,27 +74,26 @@
 
         </section>
 
-        <section class="info-section">
+        <section class="info-section hidden" id="typicalSection">
 
-            <h2>Typical Material Data</h2>
+            <h2>典型參考物性 (Typical Data)</h2>
 
             <div id="typicalContainer" class="property-grid">
-                <p>No typical data available yet.</p>
+                <p>尚無典型參考數據。</p>
             </div>
 
         </section>
 
         <section class="info-section">
 
-            <h2>Grade-Specific Data</h2>
+            <h2>商用牌號與規格資料 (Grade-Specific Data)</h2>
 
             <p class="section-description">
-                Select a manufacturer and material grade to explore
-                its engineering specifications.
+                點選製造商與商用牌號以檢視原廠實測物性、測試標準與缺漏欄位；針對缺失或待複核項目可直接送交補充提案。
             </p>
 
             <div id="gradeContainer" class="grade-grid">
-                <p>No grade records available yet.</p>
+                <p>目前尚無已登錄的商用牌號資料。</p>
             </div>
 
             <div id="gradeDetails" class="grade-details"></div>
@@ -100,17 +102,17 @@
 
         <section class="info-section">
 
-            <h2>Engineering Properties</h2>
+            <h2>工程物性總覽與缺漏稽核</h2>
 
             <div id="propertyContainer" class="property-grid">
-                <p>Loading engineering properties...</p>
+                <p>載入工程物性資料中…</p>
             </div>
 
         </section>
 
         <section class="info-section">
 
-            <h2>Data Quality</h2>
+            <h2>資料品質與收錄狀態</h2>
 
             <div class="property-card">
                 <p id="dataStatus">-</p>
@@ -120,41 +122,41 @@
 
     </main>
 
-    <!-- Supplemental Data Submission Modal -->
+    <!-- 補充實測資料送審視窗 -->
     <div id="supplementModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="supplementModalTitle">
         <div class="modal-card">
             <div class="modal-header">
                 <h2 id="supplementModalTitle">補充實測資料（送交人工審核佇列）</h2>
-                <button type="button" id="closeSupplementModal" class="modal-close-btn" aria-label="Close">✕</button>
+                <button type="button" id="closeSupplementModal" class="modal-close-btn" aria-label="關閉">✕</button>
             </div>
             <p class="modal-subtitle">
-                依資料治理規範，補充的實測資料會先進入 <code>review_queue</code>，須經人工核准後才會寫入正式資料庫。
+                依資料治理規範，補充的實測資料會先進入 <code>review_queue</code>，須經審核員於審核中心核准後才會寫入正式資料庫。
             </p>
             <form id="supplementForm" class="supplement-form">
                 <input type="hidden" id="supGradeRecordId">
                 <div class="form-row-2">
                     <div class="form-field">
-                        <label for="supMaterialId">Material ID</label>
+                        <label for="supMaterialId">材料代號 (Material ID)</label>
                         <input type="text" id="supMaterialId" readonly>
                     </div>
                     <div class="form-field">
-                        <label for="supGradeName">Commercial Grade (選填)</label>
+                        <label for="supGradeName">商用牌號（選填）</label>
                         <input type="text" id="supGradeName" placeholder="例如：Tairilin 3842 或通用牌號">
                     </div>
                 </div>
                 <div class="form-row-2">
                     <div class="form-field">
-                        <label for="supCategory">Category</label>
+                        <label for="supCategory">物性分類 (Category)</label>
                         <select id="supCategory" required>
-                            <option value="mechanical">mechanical</option>
-                            <option value="thermal">thermal</option>
-                            <option value="physical">physical</option>
-                            <option value="processing">processing</option>
-                            <option value="sustainability">sustainability</option>
+                            <option value="mechanical">mechanical（機械性質）</option>
+                            <option value="thermal">thermal（熱性質）</option>
+                            <option value="physical">physical（物理性質）</option>
+                            <option value="processing">processing（加工性質）</option>
+                            <option value="sustainability">sustainability（環境與永續）</option>
                         </select>
                     </div>
                     <div class="form-field">
-                        <label for="supPropertyKey">Property Key</label>
+                        <label for="supPropertyKey">物性欄位鍵值 (Property Key)</label>
                         <input type="text" id="supPropertyKey" required>
                     </div>
                 </div>
@@ -197,8 +199,8 @@
                     <input type="text" id="supSourceTitle" placeholder="例如：Manufacturer Technical Data Sheet">
                 </div>
                 <div class="form-field">
-                    <label for="supApiToken">API Bearer Token（送交 /api/review-queue 驗證金鑰）</label>
-                    <input type="password" id="supApiToken" placeholder="輸入 Submitter / Reviewer / Admin Key（將暫存於此分頁）">
+                    <label for="supApiToken">API Bearer Token（自動帶入右上角展示身分，亦可手動修改）</label>
+                    <input type="password" id="supApiToken" placeholder="請於右上角切換「工程師」或手動輸入金鑰">
                 </div>
 
                 <div id="supError" class="sup-banner sup-error hidden" role="alert"></div>
@@ -212,6 +214,7 @@
         </div>
     </div>
 
+    <script src="js/demo-role.js"></script>
     <script src="material.js"></script>
 
 </body>

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Review Center — Material Intelligence</title>
+    <title>人工審核中心 | Material Intelligence</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="review.css">
 </head>
@@ -13,50 +13,61 @@
 
     <nav class="navbar">
         <a href="index.html" class="logo">Material Intelligence</a>
-        <div class="nav-links">
-            <a href="index.html">Home</a>
-            <a href="index.html#materials">Materials</a>
-            <a href="analysis.html">Analysis</a>
-            <a href="sources.html">Data Sources</a>
-            <a href="review.html" class="active">Review Center</a>
+        <div class="nav-right">
+            <div class="nav-links">
+                <a href="index.html">首頁總覽</a>
+                <a href="index.html#materials">材料資料庫</a>
+                <a href="analysis.html">智慧選材分析</a>
+                <a href="sources.html">資料來源</a>
+                <a href="review.html" class="active">審核中心</a>
+            </div>
+            <div class="demo-role-switcher" aria-label="展示身分切換"></div>
         </div>
     </nav>
 
     <main class="page-container">
 
         <div class="page-header">
-            <h1>AI Data Review Center</h1>
+            <h1>人工審核中心（Review Center）</h1>
             <p class="page-subtitle">
-                Human-in-the-loop governance — all AI-generated data must be reviewed before entering the official database.
+                人機協作資料治理閘道 — 所有補充實測或 AI 推測資料皆須經由人工審核核准，方可寫入正式材料資料庫。
             </p>
         </div>
 
+        <!-- Auth Token Bar (auto-synced with Demo Role Switcher) -->
+        <div class="review-auth-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; background:#ffffff; border:1px solid #e3e6ed; border-radius:10px; padding:12px 16px; margin-bottom:1.25rem;">
+            <span style="font-size:13px; font-weight:700; color:#245b83;">目前驗證權限：</span>
+            <span id="review-role-status" style="font-size:13px; color:#52657a;">訪客檢視</span>
+            <input type="password" id="review-api-token" placeholder="自動帶入展示身分金鑰（亦可手動輸入自訂 Token）" style="flex:1; min-width:220px; padding:7px 11px; border:1px solid #d5e0eb; border-radius:7px; font-size:13px;">
+            <button type="button" class="btn-secondary" id="btn-apply-token">套用並重新載入</button>
+        </div>
+
         <!-- Status Tabs -->
-        <div class="tab-bar" role="tablist" aria-label="Review status filter">
-            <button class="tab active" role="tab" data-status="" aria-selected="true">All</button>
+        <div class="tab-bar" role="tablist" aria-label="審核狀態篩選">
+            <button class="tab active" role="tab" data-status="" aria-selected="true">全部提案</button>
             <button class="tab" role="tab" data-status="pending" aria-selected="false">
-                Pending <span id="badge-pending" class="tab-badge">—</span>
+                待審核 <span id="badge-pending" class="tab-badge">—</span>
             </button>
-            <button class="tab" role="tab" data-status="approved" aria-selected="false">Approved</button>
-            <button class="tab" role="tab" data-status="rejected" aria-selected="false">Rejected</button>
+            <button class="tab" role="tab" data-status="approved" aria-selected="false">已核准</button>
+            <button class="tab" role="tab" data-status="rejected" aria-selected="false">已駁回</button>
         </div>
 
         <!-- Queue List -->
         <section class="queue-section">
-            <div id="queue-loading" class="loading-state" aria-live="polite">Loading review queue…</div>
+            <div id="queue-loading" class="loading-state" aria-live="polite">載入待審核佇列中…</div>
             <div id="queue-error" class="error-banner hidden" role="alert"></div>
-            <div id="queue-empty" class="empty-state hidden">No items match this filter.</div>
-            <div id="queue-list" class="queue-list" role="list" aria-label="Review queue items"></div>
+            <div id="queue-empty" class="empty-state hidden">目前沒有符合此篩選條件的提案項目。</div>
+            <div id="queue-list" class="queue-list" role="list" aria-label="待審核項目清單"></div>
         </section>
 
         <!-- Detail Panel (shown when an item is selected) -->
-        <section id="detail-panel" class="detail-panel hidden" aria-label="Proposal detail">
+        <section id="detail-panel" class="detail-panel hidden" aria-label="提案詳情">
             <div class="detail-header">
                 <div>
                     <h2 id="detail-title">—</h2>
                     <p id="detail-meta" class="detail-meta"></p>
                 </div>
-                <button class="btn-secondary btn-close-detail" id="btn-close-detail">✕ Close</button>
+                <button class="btn-secondary btn-close-detail" id="btn-close-detail">✕ 關閉</button>
             </div>
 
             <div id="detail-error" class="error-banner hidden" role="alert"></div>
@@ -64,7 +75,7 @@
 
             <!-- Source Info -->
             <div class="detail-section">
-                <h3>Source Information</h3>
+                <h3>來源與可信度資訊</h3>
                 <table id="detail-source-table" class="detail-table">
                     <tbody></tbody>
                 </table>
@@ -72,9 +83,9 @@
 
             <!-- Payload -->
             <div class="detail-section">
-                <h3>Proposed Data</h3>
+                <h3>提案寫入資料內容</h3>
                 <div id="detail-ai-warning" class="ai-warning hidden">
-                    ⚠ AI Estimated — confidence level capped at D. Must not be treated as measured data.
+                    ⚠ 此項目為 AI 預估資料（Confidence 上限為 D），嚴禁直接視為實驗室實測數據。
                 </div>
                 <table id="detail-payload-table" class="detail-table">
                     <tbody></tbody>
@@ -83,22 +94,22 @@
 
             <!-- Decision Form (only for pending items) -->
             <div id="decision-section" class="decision-section hidden">
-                <h3>Review Decision</h3>
+                <h3>人工審核決定</h3>
                 <div class="decision-form">
                     <div class="form-group">
-                        <label for="reviewer-name">Reviewer Name <span class="req">*</span></label>
-                        <input type="text" id="reviewer-name" placeholder="Your name (must be a human identifier)" maxlength="100">
+                        <label for="reviewer-name">審核人員姓名 <span class="req">*</span></label>
+                        <input type="text" id="reviewer-name" placeholder="請輸入人類審核人員識別名稱（禁止 ai / auto）" maxlength="100">
                         <span class="field-error" id="err-reviewer"></span>
                     </div>
                     <div class="form-group">
-                        <label for="review-notes">Review Notes</label>
+                        <label for="review-notes">審核備註</label>
                         <textarea id="review-notes" rows="3"
-                            placeholder="Optional notes for approval; required for rejection." maxlength="1000"></textarea>
+                            placeholder="核准時選填備註；駁回提案時必須填寫原因。" maxlength="1000"></textarea>
                         <span class="field-error" id="err-notes"></span>
                     </div>
                     <div class="decision-actions">
-                        <button class="btn-approve" id="btn-approve">✓ Approve</button>
-                        <button class="btn-reject" id="btn-reject">✗ Reject</button>
+                        <button class="btn-approve" id="btn-approve">✓ 核准並寫入資料庫</button>
+                        <button class="btn-reject" id="btn-reject">✗ 駁回提案</button>
                     </div>
                 </div>
             </div>
@@ -107,31 +118,31 @@
         <!-- Audit Logs -->
         <section class="audit-section">
             <div class="section-header">
-                <h2>Audit Logs</h2>
+                <h2>系統稽核紀錄 (Audit Logs)</h2>
                 <div class="audit-controls">
-                    <select id="audit-action-filter" aria-label="Filter audit logs by action">
-                        <option value="">All Actions</option>
-                        <option value="REVIEW_SUBMITTED">REVIEW_SUBMITTED</option>
-                        <option value="REVIEW_APPROVED">REVIEW_APPROVED</option>
-                        <option value="REVIEW_REJECTED">REVIEW_REJECTED</option>
-                        <option value="SOURCE_CREATED">SOURCE_CREATED</option>
+                    <select id="audit-action-filter" aria-label="依操作動作篩選稽核紀錄">
+                        <option value="">全部動作</option>
+                        <option value="REVIEW_SUBMITTED">REVIEW_SUBMITTED（送審提案）</option>
+                        <option value="REVIEW_APPROVED">REVIEW_APPROVED（核准寫入）</option>
+                        <option value="REVIEW_REJECTED">REVIEW_REJECTED（駁回提案）</option>
+                        <option value="SOURCE_CREATED">SOURCE_CREATED（新增來源）</option>
                     </select>
-                    <button class="btn-secondary" id="btn-refresh-logs">Refresh</button>
+                    <button class="btn-secondary" id="btn-refresh-logs">重新整理</button>
                 </div>
             </div>
-            <div id="audit-loading" class="loading-state hidden">Loading audit logs…</div>
+            <div id="audit-loading" class="loading-state hidden">載入稽核紀錄中…</div>
             <div id="audit-error" class="error-banner hidden" role="alert"></div>
-            <div id="audit-empty" class="empty-state hidden">No audit log entries found.</div>
+            <div id="audit-empty" class="empty-state hidden">尚無符合條件的稽核紀錄。</div>
             <div class="audit-table-wrapper">
                 <table id="audit-table" class="audit-table">
                     <thead>
                         <tr>
-                            <th>Time (UTC)</th>
-                            <th>Action</th>
-                            <th>Entity</th>
+                            <th>時間 (UTC)</th>
+                            <th>動作</th>
+                            <th>資料表</th>
                             <th>ID</th>
-                            <th>Actor</th>
-                            <th>Details</th>
+                            <th>執行者</th>
+                            <th>詳細內容</th>
                         </tr>
                     </thead>
                     <tbody id="audit-tbody"></tbody>
@@ -141,6 +152,7 @@
 
     </main>
 
+    <script src="js/demo-role.js"></script>
     <script src="review.js"></script>
 </body>
 

@@ -1,12 +1,12 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Material Intelligence</title>
+    <title>Material Intelligence | 智慧材料決策平台</title>
 
     <link rel="stylesheet" href="style.css">
 </head>
@@ -15,25 +15,28 @@
 
     <nav class="navbar">
         <a href="index.html" class="logo">Material Intelligence</a>
-        <div class="nav-links">
-            <a href="index.html" class="active">Home</a>
-            <a href="#materials">Materials</a>
-            <a href="analysis.html">Analysis</a>
-            <a href="sources.html">Data Sources</a>
-            <a href="review.html">Review Center</a>
+        <div class="nav-right">
+            <div class="nav-links">
+                <a href="index.html" class="active">首頁總覽</a>
+                <a href="#materials">材料資料庫</a>
+                <a href="analysis.html">智慧選材分析</a>
+                <a href="sources.html">資料來源</a>
+                <a href="review.html">審核中心</a>
+            </div>
+            <div class="demo-role-switcher" aria-label="展示身分切換"></div>
         </div>
     </nav>
 
     <section class="hero">
 
         <h1>
-            Understand Materials.<br>
-            Make Better Decisions.
+            洞察材料實測數據<br>
+            做出可追溯的永續選材決策
         </h1>
 
         <p>
-            An AI-powered platform for material analysis,
-            comparison and sustainable material selection.
+            整合 SQLite 材料物性治理與零幻覺 AI 輔助分析，提供多材料比較、
+            缺漏風險警示與人工審核閉環。
         </p>
 
         <div class="search-box">
@@ -41,13 +44,13 @@
             <input
                 type="text"
                 id="materialSearch"
-                placeholder="Search materials..."
+                placeholder="搜尋材料代號、名稱或分類（例如 PET、rPP、Polyester）..."
                 oninput="searchMaterials()"
             >
 
         </div>
 
-        <div class="quick-scenarios" aria-label="One-click AI selection scenarios">
+        <div class="quick-scenarios" aria-label="一鍵體驗 AI 智慧選材情境">
             <span class="quick-scenarios-label">一鍵體驗 AI 智慧選材情境：</span>
             <div class="scenario-buttons">
                 <a class="scenario-btn" href="analysis.html?q=%E9%A3%9F%E5%93%81%E5%8C%85%E8%A3%9D%E3%80%81%E8%80%90%E7%86%B1%E3%80%81%E5%84%AA%E5%85%88%E5%86%8D%E7%94%9F%E6%9D%90%E6%96%99">
@@ -62,17 +65,17 @@
             </div>
         </div>
 
-        <div class="stats-overview" id="platformStats" aria-label="Database governance overview">
+        <div class="stats-overview" id="platformStats" aria-label="資料庫治理統計總覽">
             <div class="stat-card">
-                <span class="stat-label">材料總數 (Materials)</span>
+                <span class="stat-label">材料總數</span>
                 <strong class="stat-value" id="statMaterials">--</strong>
             </div>
             <div class="stat-card">
-                <span class="stat-label">商業牌號數 (Grades)</span>
+                <span class="stat-label">商業牌號數</span>
                 <strong class="stat-value" id="statGrades">--</strong>
             </div>
             <div class="stat-card">
-                <span class="stat-label">已確認項目 (Source Confirmed)</span>
+                <span class="stat-label">已確認項目（Source Confirmed）</span>
                 <strong class="stat-value" id="statConfirmed">--</strong>
             </div>
             <div class="stat-card">
@@ -85,14 +88,15 @@
 
     <section class="section" id="materials">
 
-        <h2>Explore Materials</h2>
+        <h2>探索材料資料庫</h2>
 
         <div class="material-grid" id="materialGrid">
-            <p>Loading materials...</p>
+            <p>載入材料資料中…</p>
         </div>
 
     </section>
 
+    <script src="js/demo-role.js"></script>
     <script src="script.js"></script>
 
 </body>

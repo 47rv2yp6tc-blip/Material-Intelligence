@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Material Intelligence | Analysis Center</title>
+    <title>智慧選材分析中心 | Material Intelligence</title>
     <link rel="stylesheet" href="analysis.css">
 </head>
 
@@ -12,33 +12,34 @@
     <nav class="navbar">
         <a href="index.html" class="logo">Material Intelligence</a>
 
-        <div class="nav-links">
-            <a href="index.html">Home</a>
-            <a href="index.html#materials">Materials</a>
-            <a href="analysis.html" class="active">Analysis</a>
-            <a href="sources.html">Data Sources</a>
-            <a href="review.html">Review Center</a>
+        <div class="nav-right">
+            <div class="nav-links">
+                <a href="index.html">首頁總覽</a>
+                <a href="index.html#materials">材料資料庫</a>
+                <a href="analysis.html" class="active">智慧選材分析</a>
+                <a href="sources.html">資料來源</a>
+                <a href="review.html">審核中心</a>
+            </div>
+            <div class="demo-role-switcher" aria-label="展示身分切換"></div>
         </div>
     </nav>
 
     <main class="container">
 
         <header class="page-heading">
-            <h1>AI Material Analysis Center</h1>
+            <h1>AI 智慧選材與物性比較中心</h1>
             <p>
-                Zero-hallucination smart search, multi-material engineering comparison,
-                and traceable AI selection reporting backed strictly by SQLite records.
+                零幻覺資料庫檢索、互動式物性視覺對比、多材料並排比較與可追溯選材分析報告。
             </p>
         </header>
 
-        <!-- Smart Search & Multi-Material AI Selection -->
-
+        <!-- 步驟 1：智慧搜尋與並排材料勾選 -->
         <section class="section-card ai-search-card">
 
-            <h2 class="section-title">智慧搜尋與 AI 選材分析 (Zero-Hallucination Search)</h2>
+            <h2 class="section-title">1. 選材需求檢索與比較材料設定</h2>
 
             <p class="section-description">
-                輸入自然語言需求（或點擊預設情境），系統將檢索 SQLite 實測數據並產出可追溯選材報告。
+                輸入自然語言需求或點選預設情境，系統將嚴格依據 SQLite 實測數值與原廠 TDS 產出評估報告。
             </p>
 
             <div class="ai-search-bar">
@@ -49,12 +50,12 @@
                     maxlength="300"
                 >
                 <button class="analyze-button ai-run-button" id="aiSearchButton" type="button">
-                    智慧選材分析
+                    執行智慧選材分析
                 </button>
             </div>
 
-            <div class="preset-row" aria-label="Preset scenarios">
-                <span class="preset-label">預設情境：</span>
+            <div class="preset-row" aria-label="預設選材情境">
+                <span class="preset-label">一鍵情境：</span>
                 <button type="button" class="preset-chip" data-query="食品包裝、耐熱、優先再生材料">
                     食品包裝・耐熱・優先再生材料
                 </button>
@@ -66,7 +67,7 @@
                 </button>
             </div>
 
-            <div class="multi-check-bar" id="multiCompareCheckboxes" aria-label="Select materials for multi-material comparison">
+            <div class="multi-check-bar" id="multiCompareCheckboxes" aria-label="勾選欲並排比較之材料">
                 <span class="preset-label">並排比較材料：</span>
                 <label class="mat-checkbox"><input type="checkbox" value="PET" checked> PET</label>
                 <label class="mat-checkbox"><input type="checkbox" value="rPET" checked> rPET</label>
@@ -76,144 +77,107 @@
 
         </section>
 
-        <!-- Multi-Material Side-by-Side Comparison Matrix -->
-
+        <!-- 步驟 2：互動式核心物性對比圖表 -->
         <section class="section-card">
 
-            <h2 class="section-title">多材料並排工程物性比較表</h2>
+            <div class="section-header-inline">
+                <div>
+                    <h2 class="section-title">2. 互動式核心物性視覺對比</h2>
+                    <p class="section-description">
+                        離線原生 SVG 長條圖即時對比拉伸強度、彈性模數與 PCR 再生比例；缺漏資料明確標示「未公開 / 缺漏（不推估）」，絕不繪製為 0。
+                    </p>
+                </div>
+                <div class="chart-tabs" id="chartMetricTabs" role="tablist" aria-label="圖表指標篩選">
+                    <button type="button" class="chart-tab active" data-metric="all">全部指標</button>
+                    <button type="button" class="chart-tab" data-metric="tensile_strength">拉伸強度</button>
+                    <button type="button" class="chart-tab" data-metric="modulus">彈性模數</button>
+                    <button type="button" class="chart-tab" data-metric="pcr_content">PCR 比例</button>
+                </div>
+            </div>
+
+            <div id="propertyChartResult" class="chart-container">
+                載入核心物性視覺對比圖表中…
+            </div>
+
+        </section>
+
+        <!-- 步驟 3：多材料並排工程物性比較表（含可收合 1v1 Delta 檢核） -->
+        <section class="section-card">
+
+            <h2 class="section-title">3. 多材料並排工程物性比較表</h2>
 
             <p class="section-description">
-                同步顯示數值、原始單位、測試標準（如 ASTM D3418 / ISO 527-2）、永續指標與缺漏／待複核狀態。
+                同步顯示實測數值、原始單位、測試標準（如 ASTM D3418、ISO 527-2）、永續指標與缺漏／待複核狀態。
             </p>
 
             <div class="empty-state" id="multiComparisonResult">
                 勾選欲比較的材料或執行智慧搜尋，以顯示多材料並排比較表。
             </div>
 
+            <details class="delta-drawer" id="deltaDrawer">
+                <summary class="delta-drawer-summary">
+                    進階工具：兩兩材料數值差異與標準相容性檢核（1-to-1 Delta）
+                </summary>
+                <div class="delta-drawer-body">
+                    <div class="material-selection">
+                        <div class="material-field">
+                            <label for="materialA">基準材料 (Original)</label>
+                            <select id="materialA">
+                                <option value="">請選擇材料</option>
+                            </select>
+                        </div>
+
+                        <div class="arrow">→</div>
+
+                        <div class="material-field">
+                            <label for="materialB">替代材料 (Replacement)</label>
+                            <select id="materialB">
+                                <option value="">請選擇材料</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="analyze-button" id="analyzeButton" type="button">
+                        比對兩材料差異
+                    </button>
+
+                    <div class="status-grid delta-status-grid">
+                        <div class="status-card">
+                            <div class="status-label">已選材料數</div>
+                            <div class="status-value" id="selectedCount">0 / 2</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-label">可對照物性數</div>
+                            <div class="status-value" id="propertyCount">--</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-label">來源可信度等級</div>
+                            <div class="status-value" id="reliabilityStatus">待分析</div>
+                        </div>
+                    </div>
+
+                    <div class="empty-state delta-box" id="comparisonResult">
+                        請選擇兩項不同材料並點擊「比對兩材料差異」。
+                    </div>
+                    <div class="empty-state delta-box" id="reliabilityResult">
+                        來源可信度與資料限制說明將顯示於此。
+                    </div>
+                </div>
+            </details>
+
         </section>
 
-        <!-- AI Recommendation Report -->
-
+        <!-- 步驟 4：AI 選材分析報告與風險提醒 -->
         <section class="section-card">
 
-            <h2 class="section-title">AI 選材分析報告與風險提醒</h2>
+            <h2 class="section-title">4. AI 選材分析報告與工程風險提醒</h2>
 
             <p class="section-description">
                 嚴格依據 SQLite 實測數值與原廠 TDS 產出，無本機 Ollama 時自動啟用確定性規則引擎備援。
             </p>
 
             <div class="empty-state" id="aiReportResult">
-                輸入選材需求並點擊「智慧選材分析」，即可產生可追溯報告與原廠引用來源。
-            </div>
-
-        </section>
-
-        <!-- Material Selection (1v1 Delta Mode) -->
-
-        <section class="section-card">
-
-            <h2 class="section-title">兩兩材料替換細部差異比較 (1-to-1 Delta Comparison)</h2>
-
-            <p class="section-description">
-                Select two materials for engineering comparison.
-            </p>
-
-            <div class="material-selection">
-
-                <div class="material-field">
-                    <label for="materialA">Original Material</label>
-
-                    <select id="materialA">
-                        <option value="">Select material</option>
-                        <option value="PET">PET</option>
-                        <option value="rPET">rPET</option>
-                        <option value="PP">PP</option>
-                        <option value="rPP">rPP</option>
-                    </select>
-                </div>
-
-                <div class="arrow">→</div>
-
-                <div class="material-field">
-                    <label for="materialB">Replacement Material</label>
-
-                    <select id="materialB">
-                        <option value="">Select material</option>
-                        <option value="PET">PET</option>
-                        <option value="rPET">rPET</option>
-                        <option value="PP">PP</option>
-                        <option value="rPP">rPP</option>
-                    </select>
-                </div>
-
-            </div>
-
-            <button class="analyze-button" id="analyzeButton">
-                Analyze Materials
-            </button>
-
-        </section>
-
-        <!-- Analysis Overview -->
-
-        <section class="section-card">
-
-            <h2 class="section-title">Analysis Overview</h2>
-
-            <p class="section-description">
-                Summary of the material comparison process.
-            </p>
-
-            <div class="status-grid">
-
-                <div class="status-card">
-                    <div class="status-label">Selected Materials</div>
-                    <div class="status-value" id="selectedCount">0 / 2</div>
-                </div>
-
-                <div class="status-card">
-                    <div class="status-label">Available Properties</div>
-                    <div class="status-value" id="propertyCount">--</div>
-                </div>
-
-                <div class="status-card">
-                    <div class="status-label">Data Reliability</div>
-                    <div class="status-value" id="reliabilityStatus">Pending</div>
-                </div>
-
-            </div>
-
-        </section>
-
-        <!-- Comparison Results -->
-
-        <section class="section-card">
-
-            <h2 class="section-title">Engineering Property Comparison</h2>
-
-            <p class="section-description">
-                Compare mechanical, thermal, physical and processing properties.
-            </p>
-
-            <div class="empty-state" id="comparisonResult">
-                Select two materials and click Analyze Materials
-                to begin the comparison.
-            </div>
-
-        </section>
-
-        <!-- Reliability -->
-
-        <section class="section-card">
-
-            <h2 class="section-title">Data Reliability Assessment</h2>
-
-            <p class="section-description">
-                Evaluate source quality, verification status and data limitations.
-            </p>
-
-            <div class="empty-state" id="reliabilityResult">
-                Data reliability information will appear here.
+                請於上方輸入選材需求或點選一鍵情境，系統將立即產出可追溯分析報告與原廠引用來源。
             </div>
 
         </section>
@@ -221,8 +185,10 @@
     </main>
 
     <footer class="footer">
-        Material Intelligence | Engineering Decision Support Platform
+        Material Intelligence | 工程材料決策支援與資料治理平台
     </footer>
-<script type="module" src="analysis.js"></script>
+
+    <script src="js/demo-role.js"></script>
+    <script type="module" src="analysis.js"></script>
 </body>
 </html>

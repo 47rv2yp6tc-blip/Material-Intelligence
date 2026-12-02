@@ -163,6 +163,98 @@
               "test_conditions": null
             }
           }
+        },
+        {
+          "manufacturer": "Envalior (formerly DSM Engineering Materials)",
+          "grade": "Arnite® A04 900",
+          "application": "Injection Molding Unreinforced Medium-Viscosity Nucleated PET",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Arnite A04 900 Property Data",
+            "url": "https://www.nevicolor.it/prodotti/ricerca-polimero/dsm/arnite-pet/allegati/arnite-a04-900-media-viscosita-nucleato.pdf",
+            "revision_date": "2016-04-01",
+            "source_type": "Authorized Distributor Archived Manufacturer TDS"
+          },
+          "source_reliability": {
+            "confidence_level": "B",
+            "classification": "Needs Review",
+            "reason": "Archived 2016 DSM property sheet hosted on authorized distributor site; pending verification against current Envalior PlasticsFinder TDS."
+          },
+          "verification_status": "Unverified",
+          "data_limitation": "Archived 2016 print date; tensile test speeds not explicitly printed on sheet.",
+          "properties": {
+            "mechanical": {
+              "tensile_strength": {
+                "value": 80,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "test_conditions": "Yield stress; test speed not explicitly printed (standard 50 mm/min)",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Tensile stress at yield."
+              },
+              "tensile_modulus": {
+                "value": 2800,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "test_conditions": "Test speed not explicitly printed (ISO 527 standard modulus speed is 1 mm/min)",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source"
+              },
+              "elongation_at_break": {
+                "value": 12,
+                "unit": "%",
+                "test_method": "ISO 527-1/-2",
+                "test_conditions": "Nominal strain at break",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Nominal strain at break (strain at yield is 4%)."
+              },
+              "impact_strength": {
+                "value": 3,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179/1eA",
+                "test_conditions": "+23 °C, Charpy edgewise notched",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Charpy unnotched (ISO 179/1eU) at +23 °C is No Break (N)."
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 255,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "test_conditions": "DSC heating rate 10 °C/min",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1370,
+                "unit": "kg/m3",
+                "test_method": "ISO 1183",
+                "test_conditions": "Standard 23 °C",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source"
+              }
+            },
+            "processing": {},
+            "sustainability": {}
+          }
         }
       ],
       "data_status": "Manufacturer grade-specific data added"
@@ -172,7 +264,7 @@
       "name": "Recycled Polyethylene Terephthalate",
       "type": "Recycled",
       "category": "Polyester",
-      "recycling_process": "To be verified",
+      "recycling_process": "Mechanical recycling (semi-crystalline recycled PET-P extruded stock shape)",
       "description": "Recycled PET obtained from recovered PET materials.",
       "properties": {
         "mechanical": {},
@@ -182,8 +274,102 @@
         "sustainability": {}
       },
       "typical_data": {},
-      "grade_records": [],
-      "data_status": "Basic information only"
+      "grade_records": [
+        {
+          "manufacturer": "Mitsubishi Chemical Group (MCAM)",
+          "grade": "Ertalyte® Sterra™ PET-P",
+          "application": "Semi-crystalline Engineering PET-P Extruded Stock Shape (Recycled Content)",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Ertalyte Sterra PET-P Technical Data Sheet",
+            "url": "https://www.mcam.com/mam/54371/GEP-Ertalyte%E2%84%A2%20Sterra%E2%84%A2%20PET_en_US.pdf",
+            "revision_date": "2026-10-20",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "B",
+            "classification": "Needs Review",
+            "reason": "Official MCAM TDS verified for melting point; mechanical footnotes (7)/(9) and ISO 1183 density line require full PDF verification."
+          },
+          "verification_status": "Unverified",
+          "data_limitation": "Extruded semi-crystalline stock shape; higher crystallinity yields higher modulus and strength than standard injection-molded PET grades. Exact PCR/PIR ratio requires separate Environmental Datasheet.",
+          "properties": {
+            "mechanical": {
+              "tensile_strength": {
+                "value": 90,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2 (7)",
+                "test_conditions": "Per footnote (7) in official MCAM TDS",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Same TDS also lists 12,400 psi under ASTM D638."
+              },
+              "tensile_modulus": {
+                "value": 3500,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2 (9)",
+                "test_conditions": "Per footnote (9) in official MCAM TDS",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source"
+              },
+              "elongation_at_break": {
+                "value": 15,
+                "unit": "%",
+                "test_method": "ISO 527-1/-2 (7)",
+                "test_conditions": "Per footnote (7) in official MCAM TDS",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Elongation at yield is 4%."
+              },
+              "impact_strength": {
+                "value": 2.0,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179-1/1eA",
+                "test_conditions": "Charpy notched (room temperature 23 °C default)",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Charpy unnotched (ISO 179-1/1eU) is 50.0 kJ/m2; Izod notched (ASTM D256) is 0.50 ft-lb/in."
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 245,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "test_conditions": "DSC heating rate 10 °C/min (50 °F/min)",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.39,
+                "unit": "g/cm3",
+                "test_method": "Specific Gravity / ISO 1183 (unconfirmed)",
+                "test_conditions": null,
+                "data_status": "Secondary Aggregator Listed",
+                "confidence_level": "C",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Listed as unitless 1.39 on secondary spec page (plastics.com); verify ISO 1183 line in official MCAM PDF."
+              }
+            },
+            "processing": {},
+            "sustainability": {}
+          }
+        }
+      ],
+      "data_status": "Manufacturer grade-specific data added"
     },
     {
       "id": "PP",
@@ -200,15 +386,111 @@
         "sustainability": {}
       },
       "typical_data": {},
-      "grade_records": [],
-      "data_status": "Basic information only"
+      "grade_records": [
+        {
+          "manufacturer": "LyondellBasell",
+          "grade": "Moplen HP500N",
+          "application": "General Purpose Injection Molding Homopolymer PP",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Moplen HP500N Technical Data Sheet",
+            "url": "https://www.b2bpolymers.com/TDS/LyondellBasell_Moplen_HP500N.pdf",
+            "revision_date": "2021-04-30",
+            "source_type": "Distributor Hosted Manufacturer TDS"
+          },
+          "source_reliability": {
+            "confidence_level": "B",
+            "classification": "Needs Review",
+            "reason": "Hosted on distributor archive; 2021 revision values differ slightly from 2010/2014 TDS (modulus 1400 vs 1550 MPa; Charpy 4 vs 3 kJ/m2). DSC melting point omitted by manufacturer."
+          },
+          "verification_status": "Unverified",
+          "data_limitation": "Manufacturer 2021 TDS does not list DSC melting point (lists Vicat A/50N 153 °C and HDT B 95 °C instead).",
+          "properties": {
+            "mechanical": {
+              "tensile_strength": {
+                "value": 35,
+                "unit": "MPa",
+                "test_method": "ISO 527-1, -2",
+                "test_conditions": "Tensile stress at yield (standard 50 mm/min)",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Tensile stress at yield."
+              },
+              "tensile_modulus": {
+                "value": 1400,
+                "unit": "MPa",
+                "test_method": "ISO 527-1, -2",
+                "test_conditions": "2021-04-30 TDS revision",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Earlier 2010/2014 TDS revisions reported 1550 MPa."
+              },
+              "elongation_at_break": {
+                "operator": ">",
+                "value": 50,
+                "unit": "%",
+                "test_method": "ISO 527-1, -2",
+                "test_conditions": "Lower bound reported by manufacturer",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Reported as >50% (tensile strain at yield is 10%)."
+              },
+              "impact_strength": {
+                "value": 4,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179",
+                "test_conditions": "23 °C, Type 1, Edgewise, Notch A (Charpy notched)",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "Earlier 2010/2014 TDS revisions reported 3 kJ/m2."
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": null,
+                "unit": "°C",
+                "test_method": null,
+                "test_conditions": null,
+                "data_status": "Missing",
+                "confidence_level": "D",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "MISSING in manufacturer 2021 TDS; not estimated. Independent academic DSC literature on Moplen HP500N reports 163-164.7 °C."
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 0.90,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "test_conditions": "Standard 23 °C",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source"
+              }
+            },
+            "processing": {},
+            "sustainability": {}
+          }
+        }
+      ],
+      "data_status": "Manufacturer grade-specific data added"
     },
     {
       "id": "rPP",
       "name": "Recycled Polypropylene",
       "type": "Recycled",
       "category": "Polyolefin",
-      "recycling_process": "To be verified",
+      "recycling_process": "Mechanical recycling (Post-Consumer Recyclate >97% PCR, EN 15343 / UNI 10667-3)",
       "description": "Recycled PP obtained from recovered polypropylene materials.",
       "properties": {
         "mechanical": {},
@@ -218,8 +500,113 @@
         "sustainability": {}
       },
       "typical_data": {},
-      "grade_records": [],
-      "data_status": "Basic information only"
+      "grade_records": [
+        {
+          "manufacturer": "Borealis",
+          "grade": "Borcycle™ XPF1011SY-90",
+          "application": "Injection Molding Post-Consumer Recycled Polypropylene (>97% PCR)",
+          "data_type": "Manufacturer Product Data Sheet",
+          "source": {
+            "title": "Borcycle XPF1011SY-90 Product Data Sheet (V2)",
+            "url": "https://www.borealisgroup.com/storage/Datasheets/XPF1011SY-90-PDS-REG_WORLD-EN-V2-PDS-WORLD-59981-PDS_XPF1011SY-90_2_15102025.pdf",
+            "revision_date": "2025-10-15",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official Borealis PDS V2 (2025-10-15) directly verified for tensile strength, tensile modulus, and Charpy notched impact; elongation at break and DSC melting point omitted by manufacturer."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Elongation at break and DSC crystallization melting point are not published in the official 2-page PDS.",
+          "properties": {
+            "mechanical": {
+              "tensile_strength": {
+                "value": 28,
+                "unit": "MPa",
+                "test_method": "ISO 527-2",
+                "test_conditions": "50 mm/min, tensile stress at yield",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "note": "Tensile stress at yield."
+              },
+              "tensile_modulus": {
+                "value": 1350,
+                "unit": "MPa",
+                "test_method": "ISO 527-2",
+                "test_conditions": "1 mm/min",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source"
+              },
+              "elongation_at_break": {
+                "value": null,
+                "unit": "%",
+                "test_method": null,
+                "test_conditions": null,
+                "data_status": "Missing",
+                "confidence_level": "D",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "MISSING in manufacturer PDS V2 (2025-10-15); not estimated."
+              },
+              "impact_strength": {
+                "value": 4.8,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179-1/1eA",
+                "test_conditions": "23 °C, Charpy notched",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": null,
+                "unit": "°C",
+                "test_method": null,
+                "test_conditions": null,
+                "data_status": "Missing",
+                "confidence_level": "D",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source",
+                "note": "MISSING in manufacturer PDS V2 (2025-10-15); only melt processing temperature 210-260 °C is listed."
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 916,
+                "unit": "kg/m3",
+                "test_method": "ISO 1183-1",
+                "test_conditions": "Standard 23 °C (temperature not explicitly printed on sheet)",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "B",
+                "verification_status": "Unverified",
+                "source_ref": "grade_source"
+              }
+            },
+            "processing": {},
+            "sustainability": {
+              "post_consumer_recycled_content": {
+                "operator": ">",
+                "value": 97,
+                "unit": "%",
+                "test_method": "EN 15343:2007 / UNI 10667-3",
+                "test_conditions": "Post-consumer recyclate mass fraction",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source"
+              }
+            }
+          }
+        }
+      ],
+      "data_status": "Manufacturer grade-specific data added"
     }
   ]
 }

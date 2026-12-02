@@ -13,12 +13,14 @@ body {
 
 nav,
 .navbar {
-    height: 70px;
+    min-height: 70px;
     background-color: white;
-    padding: 0 8%;
+    padding: 10px 6%;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
     border-bottom: 1px solid #e8edf3;
 }
 
@@ -29,9 +31,71 @@ nav,
     text-decoration: none;
 }
 
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
 .nav-links {
     display: flex;
-    gap: 28px;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.demo-role-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f4f8fc;
+    border: 1px solid #dbe5f0;
+    border-radius: 999px;
+    padding: 4px 6px 4px 10px;
+}
+
+.role-switcher-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #52657a;
+    white-space: nowrap;
+}
+
+.role-pill-group {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.role-pill {
+    border: none;
+    background: transparent;
+    color: #52657a;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.role-pill:hover {
+    background: #e4eef8;
+    color: #203d59;
+}
+
+.role-pill.active.role-submitter {
+    background: #2876a8;
+    color: #ffffff;
+}
+
+.role-pill.active.role-reviewer {
+    background: #1f7a4c;
+    color: #ffffff;
+}
+
+.role-pill.active.role-guest {
+    background: #64748b;
+    color: #ffffff;
 }
 
 .nav-links a {

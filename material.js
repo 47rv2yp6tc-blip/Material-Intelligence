@@ -1,28 +1,28 @@
 const propertyCategories = [
     {
         id: "mechanical",
-        title: "Mechanical Properties",
-        subtitle: "機械性質"
+        title: "機械性質 (Mechanical)",
+        subtitle: "抗拉強度、斷裂伸長率與剛性表現"
     },
     {
         id: "thermal",
-        title: "Thermal Properties",
-        subtitle: "熱性質"
+        title: "熱性質 (Thermal)",
+        subtitle: "熔點、熱變形溫度與耐熱評估"
     },
     {
         id: "physical",
-        title: "Physical Properties",
-        subtitle: "物理性質"
+        title: "物理性質 (Physical)",
+        subtitle: "密度、灰分、含水率與殘留物質"
     },
     {
         id: "processing",
-        title: "Processing Properties",
-        subtitle: "加工性質"
+        title: "加工性質 (Processing)",
+        subtitle: "黏度指標與加工流動特性"
     },
     {
         id: "sustainability",
-        title: "Environmental & Sustainability",
-        subtitle: "環境與永續性質"
+        title: "環境與永續性質 (Sustainability)",
+        subtitle: "消費後再生比例 (PCR) 與循環認證標準"
     }
 ];
 
@@ -156,7 +156,7 @@ async function loadMaterialDetails() {
 
         if (!material) {
             container.textContent =
-                "Material not found. Please return to the homepage.";
+                "找不到指定的材料資料，請返回材料資料庫重新選擇。";
             return;
         }
 
@@ -164,46 +164,57 @@ async function loadMaterialDetails() {
 
         const displayId = material.id || "Unknown";
         const displayType = material.type || "Unknown";
+        const isRecycled = displayType.toLowerCase() === "recycled";
 
-        document.title = displayId + " | Material Intelligence";
+        document.title = `${displayId} 材料詳情 | Material Intelligence`;
 
         document.getElementById("materialType").textContent =
-            displayType + " Material";
+            isRecycled ? "再生材料（Recycled）" : "原生材料（Virgin）";
 
         document.getElementById("materialId").textContent =
             displayId;
 
         document.getElementById("materialName").textContent =
-            material.name || "Unnamed Material";
+            material.name || "未命名材料";
 
         document.getElementById("materialDescription").textContent =
-            material.description || "No description available.";
+            material.description || "尚無材料描述。";
 
         document.getElementById("infoId").textContent =
             displayId;
 
         document.getElementById("infoType").textContent =
-            displayType;
+            isRecycled ? "再生材料 (Recycled)" : "原生材料 (Virgin)";
 
         document.getElementById("infoCategory").textContent =
-            material.category || "Not specified";
+            material.category || "未指定";
 
         document.getElementById("infoProcess").textContent =
-            material.recycling_process || "Not applicable";
+            material.recycling_process || (isRecycled ? "待確認 (To be verified)" : "不適用 (原生材料)");
 
-        displayProperties(material.typical_data || {}, "typicalContainer", { showMissingAudit: false });
+        const typicalSection = document.getElementById("typicalSection");
+        const hasTypicalData = Boolean(
+            material.typical_data &&
+            Object.values(material.typical_data).some(cat => cat && typeof cat === "object" && Object.keys(cat).length > 0)
+        );
+        if (typicalSection) {
+            typicalSection.classList.toggle("hidden", !hasTypicalData);
+        }
+        if (hasTypicalData) {
+            displayProperties(material.typical_data || {}, "typicalContainer", { showMissingAudit: false });
+        }
 
         displayProperties(material.properties || {}, "propertyContainer", { showMissingAudit: true });
 
         displayGradeCards(Array.isArray(material.grade_records) ? material.grade_records : []);
 
         document.getElementById("dataStatus").textContent =
-            material.data_status || "Data quality not evaluated";
+            material.data_status || "尚未評估資料品質";
 
     } catch (error) {
 
         container.textContent =
-            "Unable to load material details.";
+            "無法載入材料詳情，請確認後端伺服器狀態。";
 
         console.error(error);
     }
@@ -278,7 +289,7 @@ function displayProperties(properties, containerId, options = {}) {
         if (categoryEntries.length === 0 && expectedKeys.length === 0) {
 
             content.textContent =
-                "No verified data available yet.";
+                "目前尚無已驗證之實測資料。";
 
         } else {
 
@@ -291,8 +302,8 @@ function displayProperties(properties, containerId, options = {}) {
                 const verStatus = value && typeof value === "object" ? value.verification_status : "";
                 const labelText = `${formatLabel(key)}: ${formatValue(value)}`;
                 textSpan.textContent = verStatus === "AI Estimated"
-                    ? `${labelText} [AI Estimated]`
-                    : (verStatus === "Unverified" ? `${labelText} [Unverified]` : labelText);
+                    ? `${labelText}（AI 預估・待複核）`
+                    : (verStatus === "Unverified" ? `${labelText}（待複核）` : labelText);
                 rowDiv.appendChild(textSpan);
 
                 if (needsSupplementalData(value)) {
@@ -313,7 +324,7 @@ function displayProperties(properties, containerId, options = {}) {
                 if (recordedKeys.has(expectedKey)) {
                     return;
                 }
-                if (expectedKey === "pcr_content" && String(currentMaterial?.type || "").toLowerCase() !== "recycled") {
+                if (expectedKey === "pcr_content" && (recordedKeys.has("post_consumer_recycled_content") || String(currentMaterial?.type || "").toLowerCase() !== "recycled")) {
                     return;
                 }
 
@@ -366,7 +377,7 @@ function displayGradeCards(records) {
     if (!Array.isArray(records) || records.length === 0) {
 
         container.textContent =
-            "No grade-specific records available yet.";
+            "目前尚無商用牌號技術資料（TDS），請於下方「工程物性總覽與缺漏稽核」點選補充實測資料。";
 
         return;
     }
@@ -383,13 +394,13 @@ function displayGradeCards(records) {
         card.type = "button";
 
         const manufacturer = document.createElement("span");
-        manufacturer.textContent = record.manufacturer || "Manufacturer not specified";
+        manufacturer.textContent = record.manufacturer || "未標註製造商";
 
         const grade = document.createElement("h3");
-        grade.textContent = record.grade || "Unnamed Grade";
+        grade.textContent = record.grade || "未命名牌號";
 
         const application = document.createElement("p");
-        application.textContent = record.application || "Application not specified";
+        application.textContent = record.application || "未標註應用領域";
 
         const level = normalizeConfidenceLevel(record.source_reliability?.confidence_level);
 
@@ -398,7 +409,7 @@ function displayGradeCards(records) {
             "confidence-badge confidence-" + level.toLowerCase();
 
         confidence.textContent =
-            "Confidence: " + level;
+            "可信度等級：" + level;
 
         card.appendChild(manufacturer);
         card.appendChild(grade);
@@ -435,12 +446,12 @@ function createSpecTable(entries, emptyMessage, gradeContext = null) {
     const headerRow = document.createElement("tr");
 
     [
-        "Property",
-        "Value",
-        "Test Method",
-        "Confidence",
-        "Verification",
-        "Action"
+        "物性項目",
+        "實測數值",
+        "測試標準",
+        "可信度",
+        "驗證狀態",
+        "操作"
     ].forEach(text => {
         const th = document.createElement("th");
         th.textContent = text;
@@ -481,7 +492,7 @@ function createSpecTable(entries, emptyMessage, gradeContext = null) {
             }
 
             const methodCell = document.createElement("td");
-            methodCell.textContent = safeVal.test_method || "Not specified";
+            methodCell.textContent = safeVal.test_method || "未標註";
 
             const confidenceCell = document.createElement("td");
             const level = normalizeConfidenceLevel(safeVal.confidence_level);
@@ -496,17 +507,17 @@ function createSpecTable(entries, emptyMessage, gradeContext = null) {
             if (verStatus === "AI Estimated") {
                 const aiBadge = document.createElement("span");
                 aiBadge.className = "ai-estimated-badge";
-                aiBadge.textContent = "AI Estimated (Not Measured)";
+                aiBadge.textContent = "待複核 (AI Estimated)";
                 verificationCell.appendChild(aiBadge);
             } else if (verStatus === "Unverified") {
                 const uvBadge = document.createElement("span");
                 uvBadge.className = "unverified-badge";
-                uvBadge.textContent = "Unverified";
+                uvBadge.textContent = "待複核 (Unverified)";
                 verificationCell.appendChild(uvBadge);
             } else if (verStatus === "Missing") {
                 const missBadge = document.createElement("span");
                 missBadge.className = "missing-badge";
-                missBadge.textContent = "Missing";
+                missBadge.textContent = "MISSING";
                 verificationCell.appendChild(missBadge);
             } else {
                 verificationCell.textContent = verStatus;
@@ -553,26 +564,26 @@ function displayGradeDetails(record) {
     container.innerHTML = "";
 
     const heading = document.createElement("h3");
-    heading.textContent = (record.grade || "Grade") + " Specifications";
+    heading.textContent = `${record.grade || "牌號"} 詳細規格`;
 
     const manufacturer = document.createElement("p");
     manufacturer.textContent =
-        "Manufacturer: " + (record.manufacturer || "Not specified");
+        "製造商：" + (record.manufacturer || "未標註");
 
     const reliabilityLevel = normalizeConfidenceLevel(record.source_reliability?.confidence_level);
     const reliability = document.createElement("p");
 
     reliability.textContent =
-        "Source Reliability: " +
+        "來源可信度：" +
         reliabilityLevel +
         " — " +
-        (record.source_reliability?.classification || "Not classified");
+        (record.source_reliability?.classification || "尚未分類");
 
     const status = document.createElement("p");
 
     status.textContent =
-        "Verification: " +
-        (record.verification_status || "Not verified");
+        "驗證狀態：" +
+        (record.verification_status || "尚未驗證");
 
     const { measured, recommended } = splitMeasuredAndProcessing(
         record.properties || {},
@@ -588,7 +599,7 @@ function displayGradeDetails(record) {
             measuredEntries.push({ key, value, category: category.id });
         });
         (CORE_EXPECTED_BY_CATEGORY[category.id] || []).forEach(expectedKey => {
-            if (expectedKey === "pcr_content" && String(currentMaterial?.type || "").toLowerCase() !== "recycled") {
+            if (expectedKey === "pcr_content" && (seenKeys.has("post_consumer_recycled_content") || String(currentMaterial?.type || "").toLowerCase() !== "recycled")) {
                 return;
             }
             if (!seenKeys.has(expectedKey)) {
@@ -602,10 +613,10 @@ function displayGradeDetails(record) {
     });
 
     const measuredTitle = document.createElement("h4");
-    measuredTitle.textContent = "Measured Engineering Properties";
+    measuredTitle.textContent = "實測工程物性與缺漏檢核";
     const measuredTable = createSpecTable(
         measuredEntries,
-        "No measured engineering property records available yet.",
+        "尚無實測工程物性紀錄。",
         record
     );
 
@@ -619,16 +630,16 @@ function displayGradeDetails(record) {
     const recommendedEntries = Object.entries(recommended);
     if (recommendedEntries.length > 0) {
         const recTitle = document.createElement("h4");
-        recTitle.textContent = "Recommended Processing Conditions (Reference Only)";
+        recTitle.textContent = "建議加工條件（僅供製程參考，非實測物性）";
 
         const recNotice = document.createElement("p");
         recNotice.className = "processing-notice";
         recNotice.textContent =
-            "Manufacturer-recommended processing guidelines are separated from measured material properties.";
+            "原廠建議之加工溫度與乾燥條件已與實測材料物性區隔呈現。";
 
         const recTable = createSpecTable(
             recommendedEntries.map(([key, value]) => ({ key, value, category: "recommended_processing" })),
-            "No recommended processing conditions recorded.",
+            "尚無建議加工條件紀錄。",
             record
         );
 
@@ -638,14 +649,14 @@ function displayGradeDetails(record) {
     }
 
     const sourceTitle = document.createElement("h4");
-    sourceTitle.textContent = "Original Data Source";
+    sourceTitle.textContent = "原廠技術資料來源 (TDS)";
 
     const sourceInfo = document.createElement("p");
 
     sourceInfo.textContent =
-        (record.source?.title || "Source title not specified") +
-        " | Revision: " +
-        (record.source?.revision_date || "Not specified");
+        (record.source?.title || "未標註來源文件標題") +
+        " | 修訂日期：" +
+        (record.source?.revision_date || "未標註");
 
     container.appendChild(sourceTitle);
     container.appendChild(sourceInfo);
@@ -653,20 +664,20 @@ function displayGradeDetails(record) {
     if (isSafeHttpUrl(record.source?.url)) {
         const sourceLink = document.createElement("a");
         sourceLink.href = record.source.url;
-        sourceLink.textContent = "View Original Technical Data Sheet";
+        sourceLink.textContent = "開啟原廠技術資料表 (TDS) ↗";
         sourceLink.target = "_blank";
         sourceLink.rel = "noopener noreferrer";
         container.appendChild(sourceLink);
     } else {
         const missingUrl = document.createElement("p");
-        missingUrl.textContent = "Original document URL not available.";
+        missingUrl.textContent = "尚未登錄原廠文件網址。";
         container.appendChild(missingUrl);
     }
 
     const limitation = document.createElement("p");
     limitation.className = "data-limitation";
     limitation.textContent =
-        "Data limitation: " + (record.data_limitation || "Not specified.");
+        "資料使用限制：" + (record.data_limitation || "無特別註記。");
 
     container.appendChild(limitation);
 
@@ -759,7 +770,8 @@ function openSupplementModal({ materialId, grade, gradeRecordId, category, prope
     document.getElementById("supSourceTitle").value = "";
     document.getElementById("supConfidence").value = "A";
 
-    const savedToken = sessionStorage.getItem("mi_api_bearer_token") || "";
+    const roleToken = window.MaterialDemoRole ? window.MaterialDemoRole.getToken() : "";
+    const savedToken = roleToken || sessionStorage.getItem("mi_api_bearer_token") || "";
     document.getElementById("supApiToken").value = savedToken;
 
     document.getElementById("supError").classList.add("hidden");
@@ -767,6 +779,13 @@ function openSupplementModal({ materialId, grade, gradeRecordId, category, prope
 
     modal.classList.remove("hidden");
 }
+
+window.addEventListener("mi-role-changed", event => {
+    const tokenInput = document.getElementById("supApiToken");
+    if (tokenInput && event.detail) {
+        tokenInput.value = event.detail.token || "";
+    }
+});
 
 function closeSupplementModal() {
     const modal = document.getElementById("supplementModal");
@@ -889,7 +908,7 @@ function initSupplementModal() {
 
             if (res.status === 401 || res.status === 403) {
                 throw new Error(
-                    "權限驗證未通過（401/403）。請於上方「API Bearer Token」欄位填入後端啟動時設定的 Submitter / Reviewer / Admin 金鑰後再送出。"
+                    "權限驗證未通過（401/403）。請於右上角切換展示身分為「工程師」或「審核員」，或手動填入有效金鑰後再送出。"
                 );
             }
             if (!res.ok) {
@@ -899,13 +918,13 @@ function initSupplementModal() {
             okBox.replaceChildren();
             okBox.appendChild(
                 document.createTextNode(
-                    `✓ 已成功送交審核提案 #${data.id}（${materialId} · ${propertyKey} = ${numericValue} ${unit}），狀態：${data.status}。`
+                    `✓ 已成功送交審核提案 #${data.id}（${materialId} · ${propertyKey} = ${numericValue} ${unit}），目前狀態：${data.status}。`
                 )
             );
             okBox.appendChild(document.createElement("br"));
             const reviewLink = document.createElement("a");
             reviewLink.href = "review.html";
-            reviewLink.textContent = "前往 Review Center 進行人工核准 →";
+            reviewLink.textContent = "前往審核中心進行人工核准 →";
             okBox.appendChild(reviewLink);
             okBox.classList.remove("hidden");
         } catch (err) {

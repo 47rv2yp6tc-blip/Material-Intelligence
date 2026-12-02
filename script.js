@@ -146,7 +146,7 @@ async function loadMaterials() {
         displayMaterials(allMaterials);
 
     } catch (error) {
-        grid.textContent = "Unable to load materials.";
+        grid.textContent = "無法載入材料資料庫。";
         console.error(error);
     }
 }
@@ -161,7 +161,7 @@ function displayMaterials(materials) {
     grid.innerHTML = "";
 
     if (!Array.isArray(materials) || materials.length === 0) {
-        grid.textContent = "No matching materials found.";
+        grid.textContent = "找不到符合條件的材料。";
         return;
     }
 
@@ -182,12 +182,13 @@ function displayMaterials(materials) {
         title.textContent = materialId;
 
         const name = document.createElement("p");
-        name.textContent = material.name || "Unnamed Material";
+        name.textContent = material.name || "未命名材料";
 
         const type = document.createElement("p");
+        const isRecycled = safeLowerText(material.type) === "recycled";
         type.textContent = material.type
-            ? `${material.type} Material`
-            : "Type not specified";
+            ? (isRecycled ? "再生材料（Recycled）" : "原生材料（Virgin）")
+            : "未指定類型";
 
         card.appendChild(title);
         card.appendChild(name);
