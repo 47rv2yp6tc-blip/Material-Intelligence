@@ -36,34 +36,34 @@
         <!-- 步驟 1：智慧搜尋與並排材料勾選 -->
         <section class="section-card ai-search-card">
 
-            <h2 class="section-title">1. 選材需求檢索與比較材料設定</h2>
+            <h2 class="section-title">1. 工況風險文字描述與 AI 智慧選材</h2>
 
             <p class="section-description">
-                輸入自然語言需求或點選預設情境，系統將嚴格依據 SQLite 實測數值與原廠 TDS 產出評估報告。
+                輸入產品使用環境、溫度、化學介質、機械應力或法規限制，AI 將自動執行風險評估並從 14 大高分子原廠 TDS 推薦合規材料。
             </p>
 
             <div class="ai-search-bar">
                 <input
                     type="text"
                     id="aiQueryInput"
-                    placeholder="例如：食品包裝、耐熱、優先再生材料..."
-                    maxlength="300"
+                    placeholder="描述工況與風險（如：需耐 100°C 熱水反覆清洗、接觸弱酸飲料、防摔抗衝擊且符合 FDA 食品接觸）..."
+                    maxlength="400"
                 >
                 <button class="analyze-button ai-run-button" id="aiSearchButton" type="button">
-                    執行智慧選材分析
+                    執行 AI 風險評估與選材
                 </button>
             </div>
 
-            <div class="preset-row" aria-label="預設選材情境">
-                <span class="preset-label">一鍵情境：</span>
-                <button type="button" class="preset-chip" data-query="食品包裝、耐熱、優先再生材料">
-                    食品包裝・耐熱・優先再生材料
+            <div class="preset-row" aria-label="預設風險評估情境">
+                <span class="preset-label">風險評估範例：</span>
+                <button type="button" class="preset-chip" data-query="需耐 100°C 熱水清洗、接觸弱酸飲料、抗摔落衝擊，且須符合 FDA 與歐盟食品接觸法規">
+                    熱水清洗・弱酸飲料・食安合規評估
                 </button>
-                <button type="button" class="preset-chip" data-query="高機械強度、低吸濕、吹瓶或射出成型比較">
-                    高機械強度・低吸濕・成型製程比較
+                <button type="button" class="preset-chip" data-query="高剛性耐高溫結構件，長期處於 140°C 以上高溫與潮濕環境，需低吸濕與高絕緣性">
+                    140°C 高溫高濕・結構與絕緣風險評估
                 </button>
-                <button type="button" class="preset-chip" data-query="優先再生材料 rPET rPP 永續性與物性缺漏風險評估">
-                    rPET vs rPP 永續與缺漏風險評估
+                <button type="button" class="preset-chip" data-query="優先使用消費後再生材料（rPET / rPP）製作食品級冷飲杯，評估食安與物性缺漏風險">
+                    再生料（rPET/rPP）食品接觸合規風險評估
                 </button>
             </div>
 
@@ -170,14 +170,14 @@
         <!-- 步驟 4：AI 選材分析報告與風險提醒 -->
         <section class="section-card">
 
-            <h2 class="section-title">4. AI 選材分析報告與工程風險提醒</h2>
+            <h2 class="section-title">4. AI 風險評估結論與推薦材料清單</h2>
 
             <p class="section-description">
-                嚴格依據 SQLite 實測數值與原廠 TDS 產出，無本機 Ollama 時自動啟用確定性規則引擎備援。
+                結合 Gemini 語意風險拆解與原廠 TDS 零幻覺／食安紅燈雙層護欄，支援一鍵套用推薦材料至比較圖表與工程稽核報告。
             </p>
 
             <div class="empty-state" id="aiReportResult">
-                請於上方輸入選材需求或點選一鍵情境，系統將立即產出可追溯分析報告與原廠引用來源。
+                請於上方「風險評估與選材描述欄」輸入工況條件，AI 將自動拆解潛在失效風險、過濾禁用材料並推薦最安全牌號。
             </div>
 
         </section>

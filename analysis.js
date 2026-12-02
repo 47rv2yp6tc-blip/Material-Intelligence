@@ -16,6 +16,7 @@ import {
 } from "./js/analysis-engine.js";
 
 const API_DATA_URL = "/api/materials?include_details=true";
+const API_AI_MATCH_URL = "/api/ai-match";
 const API_AI_RECOMMEND_URL = "/api/ai/recommend";
 const DATA_URL = "./data/materials.json";
 
@@ -1505,144 +1506,201 @@ function renderSafeMarkdown(markdownText) {
 /**
  * Call POST /api/ai/recommend and render ranked candidates, warnings, report, and citations.
  */
+let isAiRecommendationSubmitting = false;
+
+function applyRecommendedMaterialsToWorkbench(recommendedIds, queryText = "") {
+    const validIds = recommendedIds.filter(id => materials.some(m => m.id === id));
+    if (validIds.length === 0) return;
+
+    if (multiCompareCheckboxes) {
+        multiCompareCheckboxes.querySelectorAll("input[type='checkbox']").forEach(cb => {
+            cb.checked = validIds.includes(cb.value);
+        });
+    }
+    renderPropertyComparisonChart(validIds, activeChartMetric);
+    renderMultiMaterialComparison(validIds);
+
+    if (materialASelect && validIds[0]) materialASelect.value = validIds[0];
+    if (materialBSelect && validIds[1]) {
+        materialBSelect.value = validIds[1];
+    } else if (materialBSelect && validIds[0]) {
+        const alt = materials.find(m => m.id !== validIds[0]);
+        if (alt) materialBSelect.value = alt.id;
+    }
+    if (typeof updateOverview === "function") updateOverview();
+    if (typeof analyzeMaterials === "function" && materialASelect?.value && materialBSelect?.value && materialASelect.value !== materialBSelect.value) {
+        analyzeMaterials();
+    }
+
+    const scenSel = document.getElementById("mi-v4-scenario");
+    if (scenSel && queryText) {
+        if (/食品|飲|餐|奶瓶|廚|烘焙|包裝|food|fda|eu/i.test(queryText)) {
+            scenSel.value = "food";
+        } else if (/高溫|耐熱|140|150|200|heat|hdt|peek/i.test(queryText)) {
+            scenSel.value = "heat";
+        }
+    }
+}
+
 async function runAiRecommendation(queryText) {
+    if (isAiRecommendationSubmitting) return;
     const query = (queryText || "").trim();
     if (!query) {
-        aiReportResult.textContent = "請先輸入選材需求描述。";
+        aiReportResult.textContent = "請先輸入工況或風險文字描述（例如：需耐 100°C 熱水清洗且符合食品接觸法規）。";
         return;
     }
 
-    const selectedIds = getSelectedMultiMaterialIds();
-    const targetIds = selectedIds.length ? selectedIds : materials.map(m => m.id);
-    renderPropertyComparisonChart(targetIds, activeChartMetric);
-    renderMultiMaterialComparison(targetIds);
+    if (aiQueryInput && aiQueryInput.value !== query) aiQueryInput.value = query;
+    const riskBarInput = document.getElementById("mi-v4-risk-query");
+    if (riskBarInput && riskBarInput.value !== query) riskBarInput.value = query;
 
+    isAiRecommendationSubmitting = true;
     aiSearchButton.disabled = true;
-    aiSearchButton.textContent = "分析中…";
-    aiReportResult.textContent = "正在檢索 SQLite 實測資料並產出零幻覺選材報告…";
+    aiSearchButton.textContent = "AI 風險評估中…";
+    aiReportResult.textContent = "正在透過 Gemini 零幻覺引擎拆解工況風險並核對 14 大高分子原廠 TDS…";
 
     try {
-        const res = await fetch(API_AI_RECOMMEND_URL, {
+        const res = await fetch(API_AI_MATCH_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                query,
-                material_ids: selectedIds.length ? selectedIds : null
-            })
+            body: JSON.stringify({ query })
         });
         const data = await res.json();
         if (!res.ok) {
             throw new Error(data.detail || `HTTP ${res.status}`);
         }
-        renderAiReportResult(data);
+        renderAiReportResult(data, query);
     } catch (err) {
-        aiReportResult.textContent = `AI 選材分析失敗：${err.message}`;
+        aiReportResult.textContent = `AI 風險評估連線異常（${err.message}），請稍後再試或檢查後端服務狀態。`;
     } finally {
+        isAiRecommendationSubmitting = false;
         aiSearchButton.disabled = false;
-        aiSearchButton.textContent = "執行智慧選材分析";
+        aiSearchButton.textContent = "執行 AI 風險評估與選材";
     }
 }
 
-function renderAiReportResult(data) {
+function renderAiReportResult(data, queryText = "") {
     const container = document.createElement("div");
     container.className = "ai-report-container";
 
-    // Meta bar: engine mode & parsed conditions
     const metaBar = document.createElement("div");
     metaBar.className = "ai-meta-bar";
 
     const engineBadge = document.createElement("span");
-    const isOllama = data.engine_mode === "ollama";
-    engineBadge.className = `badge ${isOllama ? "engine-badge-ollama" : "engine-badge-fallback"}`;
-    engineBadge.textContent = isOllama
-        ? `Ollama LLM (${data.model_used || "local"})`
-        : "確定性規則引擎備援 (Deterministic Fallback)";
+    const isGemini = data.engine === "gemini-llm";
+    engineBadge.className = `badge ${isGemini ? "engine-badge-ollama" : "engine-badge-fallback"}`;
+    engineBadge.textContent = isGemini
+        ? `Gemini AI 零幻覺風控引擎 (${data.model || "gemini"})`
+        : "本地確定性 TDS 風控備援引擎";
     metaBar.appendChild(engineBadge);
 
-    const tags = Array.isArray(data.parsed_conditions?.matched_tags)
-        ? data.parsed_conditions.matched_tags
-        : [];
-    tags.forEach(tag => {
+    const reqTags = Array.isArray(data.interpreted_requirements) ? data.interpreted_requirements : [];
+    reqTags.forEach(tag => {
         const pill = document.createElement("span");
         pill.className = "condition-pill";
-        pill.textContent = tag;
+        pill.textContent = `風險因子：${tag}`;
         metaBar.appendChild(pill);
     });
     container.appendChild(metaBar);
 
-    // Engineering warnings
-    if (Array.isArray(data.engineering_warnings) && data.engineering_warnings.length > 0) {
-        const warnBox = document.createElement("div");
-        warnBox.className = "ai-warnings-box";
+    if (Array.isArray(data.red_flags) && data.red_flags.length > 0) {
+        const flagBox = document.createElement("div");
+        flagBox.className = "ai-warnings-box";
+        flagBox.style.cssText = "background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;padding:12px 14px;border-radius:10px;margin:10px 0;";
+        const fTitle = document.createElement("h3");
+        fTitle.style.color = "#b91c1c";
+        fTitle.textContent = "法規與安全紅燈攔截警示 (Hard Compliance Gate)";
+        flagBox.appendChild(fTitle);
 
-        const wTitle = document.createElement("h3");
-        wTitle.textContent = "工程風險與加工型態差異提醒";
-        warnBox.appendChild(wTitle);
-
-        const wList = document.createElement("ul");
-        data.engineering_warnings.forEach(msg => {
+        const fList = document.createElement("ul");
+        data.red_flags.forEach(msg => {
             const li = document.createElement("li");
             li.textContent = msg;
-            wList.appendChild(li);
+            fList.appendChild(li);
         });
-        warnBox.appendChild(wList);
-        container.appendChild(warnBox);
+        flagBox.appendChild(fList);
+        container.appendChild(flagBox);
     }
 
-    // Ranked candidate cards
-    if (Array.isArray(data.recommendations) && data.recommendations.length > 0) {
+    if (data.engineering_summary) {
+        const sumBox = document.createElement("div");
+        sumBox.style.cssText = "background:#f8fafc;border-left:4px solid #2563eb;padding:10px 14px;border-radius:6px;margin:10px 0;color:#1e293b;";
+        const sLabel = document.createElement("strong");
+        sLabel.textContent = "AI 工程風險評估總結：";
+        sumBox.appendChild(sLabel);
+        sumBox.appendChild(document.createTextNode(data.engineering_summary));
+        container.appendChild(sumBox);
+    }
+
+    const recs = Array.isArray(data.recommendations) ? data.recommendations : [];
+    const safeRecIds = recs.filter(r => r.status !== "blocked" && Number(r.score) > 0).map(r => r.material_id);
+
+    if (safeRecIds.length > 0) {
+        const syncBtn = document.createElement("button");
+        syncBtn.type = "button";
+        syncBtn.className = "analyze-button";
+        syncBtn.style.cssText = "margin:6px 0 14px 0;background:#0f766e;";
+        syncBtn.textContent = `一鍵套用推薦材料（${safeRecIds.join("、")}）至比較圖表與風險評估表`;
+        syncBtn.addEventListener("click", () => {
+            applyRecommendedMaterialsToWorkbench(safeRecIds, queryText);
+            syncBtn.textContent = `已套用 ${safeRecIds.join("、")} 至比較圖表與評估表 ✓`;
+            document.getElementById("propertyChartResult")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        container.appendChild(syncBtn);
+    }
+
+    if (recs.length > 0) {
         const grid = document.createElement("div");
         grid.className = "ai-rank-grid";
 
-        data.recommendations.forEach(rec => {
+        recs.forEach((rec, idx) => {
+            const isBlocked = rec.status === "blocked" || Number(rec.score) === 0;
             const card = document.createElement("div");
             card.className = "ai-rank-card";
+            if (isBlocked) {
+                card.style.cssText = "border:1.5px solid #ef4444;background:#fef2f2;";
+            }
 
             const header = document.createElement("div");
             header.className = "ai-rank-header";
 
             const title = document.createElement("div");
             title.className = "ai-rank-title";
-            title.textContent = `#${rec.rank} ${rec.material_id} — ${rec.name}`;
+            title.textContent = isBlocked
+                ? `[紅燈禁用] ${rec.material_id} — ${rec.material_name || ""}`
+                : `#${idx + 1} ${rec.material_id} — ${rec.material_name || ""}（適配度 ${rec.score} 分）`;
             header.appendChild(title);
 
-            const typeBadge = document.createElement("span");
-            typeBadge.className = `badge ${rec.sustainability_summary?.is_recycled ? "badge-recycled" : "badge-virgin"}`;
-            typeBadge.textContent = rec.type;
-            header.appendChild(typeBadge);
+            const gradeBadge = document.createElement("span");
+            gradeBadge.className = `badge ${isBlocked ? "badge-recycled" : "badge-virgin"}`;
+            gradeBadge.textContent = rec.grade || (isBlocked ? "BLOCKED" : "RECOMMENDED");
+            header.appendChild(gradeBadge);
             card.appendChild(header);
 
-            const sub = document.createElement("div");
-            sub.className = "ai-rank-sub";
-            sub.textContent = `${rec.suitability_status} · ${rec.sustainability_summary?.summary || ""}`;
-            card.appendChild(sub);
-
-            if (Array.isArray(rec.matched_criteria) && rec.matched_criteria.length > 0) {
-                const mTitle = document.createElement("strong");
-                mTitle.textContent = "符合條件與實測依據：";
-                card.appendChild(mTitle);
-
-                const mUl = document.createElement("ul");
-                mUl.className = "ai-criteria-list";
-                rec.matched_criteria.forEach(m => {
-                    const li = document.createElement("li");
-                    const std = m.test_method ? ` (${m.test_method})` : "";
-                    li.textContent = `${m.property_key || m.criterion}: ${m.value}${std}`;
-                    mUl.appendChild(li);
-                });
-                card.appendChild(mUl);
+            if (rec.key_specs) {
+                const sub = document.createElement("div");
+                sub.className = "ai-rank-sub";
+                sub.textContent = `原廠實測關鍵規格：${rec.key_specs}`;
+                card.appendChild(sub);
             }
 
-            if (Array.isArray(rec.unmet_or_missing_criteria) && rec.unmet_or_missing_criteria.length > 0) {
+            if (rec.rationale) {
+                const rat = document.createElement("p");
+                rat.style.cssText = "margin:8px 0;font-size:0.9rem;line-height:1.5;";
+                rat.textContent = rec.rationale;
+                card.appendChild(rat);
+            }
+
+            if (Array.isArray(rec.missing_warnings) && rec.missing_warnings.length > 0) {
                 const uTitle = document.createElement("strong");
-                uTitle.textContent = "缺漏 / 未確認項目：";
+                uTitle.textContent = "TDS 缺漏未公開項目（零幻覺不推估）：";
                 card.appendChild(uTitle);
 
                 const uUl = document.createElement("ul");
                 uUl.className = "ai-criteria-list";
-                rec.unmet_or_missing_criteria.forEach(u => {
+                rec.missing_warnings.forEach(w => {
                     const li = document.createElement("li");
-                    li.textContent = `[${u.status}] ${u.property_key} — ${u.message}`;
+                    li.textContent = w;
                     uUl.appendChild(li);
                 });
                 card.appendChild(uUl);
@@ -1651,7 +1709,7 @@ function renderAiReportResult(data) {
             const detailLink = document.createElement("a");
             detailLink.className = "cell-action-link";
             detailLink.href = `material.html?id=${encodeURIComponent(rec.material_id)}`;
-            detailLink.textContent = "檢視材料詳情與補充實測資料 →";
+            detailLink.textContent = "檢視原廠 TDS 完整規格與法規溯源 →";
             card.appendChild(detailLink);
 
             grid.appendChild(card);
@@ -1659,42 +1717,9 @@ function renderAiReportResult(data) {
         container.appendChild(grid);
     }
 
-    // Markdown report
-    container.appendChild(renderSafeMarkdown(data.report_markdown));
-
-    // Citations
-    const citBox = document.createElement("div");
-    citBox.className = "ai-citations-box";
-    const citTitle = document.createElement("h3");
-    citTitle.textContent = "原廠 TDS 原始引用來源 (Citations)";
-    citBox.appendChild(citTitle);
-
-    if (Array.isArray(data.citations) && data.citations.length > 0) {
-        const ul = document.createElement("ul");
-        ul.className = "ai-criteria-list";
-        data.citations.forEach(cit => {
-            const li = document.createElement("li");
-            if (isSafeHttpUrl(cit.url)) {
-                const a = document.createElement("a");
-                a.href = cit.url;
-                a.target = "_blank";
-                a.rel = "noopener noreferrer";
-                a.textContent = `${cit.title} (${cit.url})`;
-                li.appendChild(a);
-            } else {
-                li.textContent = `${cit.title} (URL 未提供)`;
-            }
-            ul.appendChild(li);
-        });
-        citBox.appendChild(ul);
-    } else {
-        const emptyCit = document.createElement("p");
-        emptyCit.textContent = "目前所選材料尚無原廠 TDS 引用網址。";
-        citBox.appendChild(emptyCit);
-    }
-    container.appendChild(citBox);
-
     aiReportResult.replaceChildren(container);
+    // 同步將風險評估情境對齊查詢語意
+    applyRecommendedMaterialsToWorkbench(safeRecIds, queryText);
 }
 
 /**
@@ -1937,6 +1962,9 @@ loadMaterials();
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
         <label id="mi-v4-proj-lbl" for="mi-v4-proj" style="font-size:0.85rem;font-weight:700;color:#1e293b;">報告專案案號：</label>
         <input id="mi-v4-proj" type="text" value="PRJ-2026-01 食品級冷飲杯再生料替代評估" style="min-width:250px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.85rem;background:#fff;" />
+        <label for="mi-v4-risk-query" style="font-size:0.85rem;font-weight:700;color:#1e293b;">工況風險描述：</label>
+        <input id="mi-v4-risk-query" type="text" placeholder="輸入風險條件由 AI 推薦材料（如：耐高溫水洗、食品接觸）..." style="min-width:260px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.85rem;background:#fff;" />
+        <button id="mi-v4-risk-btn" type="button" style="background:#2563eb;color:#ffffff;border:none;border-radius:6px;padding:6px 12px;font-weight:600;font-size:0.83rem;cursor:pointer;">AI 風險推薦</button>
         <label id="mi-v4-scen-lbl" for="mi-v4-scenario" style="font-size:0.85rem;font-weight:700;color:#1e293b;">法規檢核情境：</label>
         <select id="mi-v4-scenario" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.85rem;background:#fff;">
           <option value="food">食品／飲料直接接觸 (FDA / EU 紅燈攔截)</option>
@@ -1997,6 +2025,19 @@ loadMaterials();
 
     syncControlBarLang(getActiveLang());
     window.addEventListener("mi-lang-change", (e) => syncControlBarLang(e.detail.lang));
+
+    const riskBtn = document.getElementById("mi-v4-risk-btn");
+    const riskInp = document.getElementById("mi-v4-risk-query");
+    if (riskBtn && riskInp) {
+      const triggerRiskAi = () => {
+        const q = riskInp.value.trim();
+        if (!q) return;
+        runAiRecommendation(q);
+        document.getElementById("aiReportResult")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      riskBtn.addEventListener("click", triggerRiskAi);
+      riskInp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); triggerRiskAi(); } });
+    }
 
     document.getElementById("mi-v4-export-btn").addEventListener("click", () => {
       const lang = getActiveLang();
