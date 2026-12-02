@@ -75,7 +75,7 @@
               },
               "moisture_content": {
                 "operator": "<=",
-                "value": 0.30,
+                "value": 0.3,
                 "unit": "%",
                 "test_method": "Nan Ya Method",
                 "data_status": "Manufacturer Published",
@@ -109,7 +109,7 @@
             },
             "processing": {
               "intrinsic_viscosity": {
-                "value": 0.840,
+                "value": 0.84,
                 "tolerance": 0.02,
                 "unit": "dL/g",
                 "test_method": "ASTM D4603",
@@ -118,9 +118,31 @@
                 "verification_status": "Source Confirmed",
                 "source_ref": "grade_source",
                 "test_conditions": null
+              },
+              "drying_temperature": {
+                "value": 165,
+                "tolerance": 5,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 - 6 hours, dew point -40°C"
               }
             },
-            "sustainability": {}
+            "sustainability": {
+              "food_contact_compliance": {
+                "value": "FDA 21 CFR 177.1630 / EU Food Contact Compliant",
+                "unit": "Regulation",
+                "test_method": "FDA / EU 10/2011",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Acetaldehyde (AA) <= 1.00 ppm"
+              }
+            }
           },
           "recommended_processing_conditions": {
             "drying_temperature": {
@@ -252,8 +274,144 @@
                 "source_ref": "grade_source"
               }
             },
-            "processing": {},
-            "sustainability": {}
+            "processing": {
+              "drying_temperature": {
+                "value": 120,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 hours, moisture < 0.02%"
+              },
+              "melt_temperature_range": {
+                "value": "270 - 290",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "food_contact_compliance": {
+                "value": "Food Contact Quality (EU / FDA)",
+                "unit": "Regulation",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": null
+              }
+            }
+          }
+        },
+        {
+          "manufacturer": "Indorama Ventures",
+          "grade": "RAMAPET N180",
+          "application": "Carbonated Soft Drink & Water Bottle PET Resin",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Indorama Ventures RAMAPET N180 Technical Data Sheet",
+            "url": "https://www.indoramaventures.com/en/our-business/combined-pet",
+            "revision_date": "2023-09-12",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": null,
+                "unit": "MPa",
+                "test_method": null,
+                "data_status": "Missing",
+                "confidence_level": null,
+                "verification_status": "Unverified",
+                "source_ref": null,
+                "test_conditions": null,
+                "note": "Bottle-grade PET TDS specifies IV and AA rather than molded bar modulus."
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 247,
+                "unit": "°C",
+                "test_method": "ASTM D3418",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DSC peak",
+                "tolerance": 3
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.39,
+                "unit": "g/cm3",
+                "test_method": "ASTM D1505",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Crystalline pellet"
+              },
+              "intrinsic_viscosity": {
+                "value": 0.8,
+                "unit": "dl/g",
+                "test_method": "ASTM D4603",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Phenol/TCE",
+                "tolerance": 0.02
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 165,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 - 6 hours, dew point -40°C"
+              }
+            },
+            "sustainability": {
+              "food_contact_compliance": {
+                "value": "FDA 21 CFR 177.1630 / EU 10/2011 Compliant",
+                "unit": "Regulation",
+                "test_method": "FDA / EU",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Acetaldehyde <= 1.0 ppm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PET"
+              }
+            }
           }
         }
       ],
@@ -367,6 +525,110 @@
             "processing": {},
             "sustainability": {}
           }
+        },
+        {
+          "manufacturer": "Far Eastern New Century",
+          "grade": "TopGreen® rPET Bottle Grade",
+          "application": "100% Post-Consumer Recycled Food-Grade PET",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "FENC TopGreen® rPET Technical Specification",
+            "url": "https://www.fenc.com/product/product_detail.aspx?id=22",
+            "revision_date": "2024-05-01",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": null,
+                "unit": "MPa",
+                "test_method": null,
+                "data_status": "Missing",
+                "confidence_level": null,
+                "verification_status": "Unverified",
+                "source_ref": null,
+                "test_conditions": null,
+                "note": "Bottle resin TDS focuses on IV, color, and food-grade purity."
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 245,
+                "unit": "°C",
+                "test_method": "ASTM D3418",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DSC",
+                "tolerance": 4
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.38,
+                "unit": "g/cm3",
+                "test_method": "ASTM D1505",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "intrinsic_viscosity": {
+                "value": 0.8,
+                "unit": "dl/g",
+                "test_method": "ASTM D4603",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Solid-state polymerized",
+                "tolerance": 0.02
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 165,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "5 hours, dew point -40°C"
+              }
+            },
+            "sustainability": {
+              "food_contact_compliance": {
+                "value": "FDA LNO & EFSA Approved Food-Contact rPET",
+                "unit": "Regulation",
+                "test_method": "FDA / EFSA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Batch COA required"
+              },
+              "pcr_content": {
+                "value": 100,
+                "unit": "%",
+                "test_method": "GRS / EN 15343",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "100% Post-Consumer Recycled PET"
+              }
+            }
+          }
         }
       ],
       "data_status": "Manufacturer grade-specific data added"
@@ -468,7 +730,7 @@
             },
             "physical": {
               "density": {
-                "value": 0.90,
+                "value": 0.9,
                 "unit": "g/cm3",
                 "test_method": "ISO 1183",
                 "test_conditions": "Standard 23 °C",
@@ -589,7 +851,18 @@
                 "source_ref": "grade_source"
               }
             },
-            "processing": {},
+            "processing": {
+              "melt_temperature_range": {
+                "value": "210 - 260",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
             "sustainability": {
               "post_consumer_recycled_content": {
                 "operator": ">",
@@ -601,12 +874,2594 @@
                 "confidence_level": "A",
                 "verification_status": "Source Confirmed",
                 "source_ref": "grade_source"
+              },
+              "food_contact_compliance": {
+                "value": "PROHIBITED (Non-food / Non-medical only)",
+                "unit": "Regulation",
+                "test_method": "EN 15343:2007",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Not intended for food, beverage, potable water, or medical applications"
+              }
+            }
+          }
+        },
+        {
+          "manufacturer": "Borealis AG",
+          "grade": "Borcycle™ GD3600SY",
+          "application": "30% Glass Fiber Reinforced PCR PP for Technical Parts",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Borealis Borcycle™ GD3600SY Technical Data Sheet",
+            "url": "https://www.borealisgroup.com/polyolefins/borcycle",
+            "revision_date": "2024-04-10",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 5800,
+                "unit": "MPa",
+                "test_method": "ISO 527-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1 mm/min, Chemically coupled 30% GF"
+              },
+              "tensile_strength": {
+                "value": 85,
+                "unit": "MPa",
+                "test_method": "ISO 527-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min"
+              },
+              "charpy_notched_impact": {
+                "value": 8.5,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179-1/1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "thermal": {
+              "hdt_1_8_mpa": {
+                "value": 145,
+                "unit": "°C",
+                "test_method": "ISO 75-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.14,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183-1",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mfr": {
+                "value": 6.0,
+                "unit": "g/10 min",
+                "test_method": "ISO 1133-1",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "230°C / 2.16 kg"
+              }
+            },
+            "processing": {
+              "melt_temperature_range": {
+                "value": "220 - 260",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "food_contact_compliance": {
+                "value": "PROHIBITED (Non-food / Automotive & Appliance only)",
+                "unit": "Regulation",
+                "test_method": "EN 15343",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Strictly prohibited for food, beverage, or medical contact"
+              },
+              "pcr_content": {
+                "value": 65,
+                "unit": "%",
+                "test_method": "EN 15343",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "65% PCR PP + 30% Glass Fiber"
               }
             }
           }
         }
       ],
       "data_status": "Manufacturer grade-specific data added"
+    },
+    {
+      "id": "ABS",
+      "name": "Acrylonitrile Butadiene Styrene",
+      "type": "Virgin",
+      "category": "Styrenic",
+      "recycling_process": null,
+      "description": "General-purpose injection molding ABS balancing high gloss, rigidity, and impact resistance.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "CHIMEI Corporation",
+          "grade": "POLYLAC® PA-757",
+          "application": "General Purpose High-Gloss Injection Molding ABS",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "CHIMEI POLYLAC® PA-757 Technical Data Sheet",
+            "url": "https://www.chimeicorp.com/en-US/products/abs-resin/general-purpose-grade/pa-757",
+            "revision_date": "2024-01-15",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_strength": {
+                "value": 47,
+                "unit": "MPa",
+                "test_method": "ISO 527",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min, Yield"
+              },
+              "flexural_strength": {
+                "value": 76,
+                "unit": "MPa",
+                "test_method": "ISO 178",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "2 mm/min"
+              },
+              "charpy_notched_impact": {
+                "value": 21,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C, Notched"
+              },
+              "elongation_at_break": {
+                "value": null,
+                "unit": "%",
+                "test_method": null,
+                "data_status": "Missing",
+                "confidence_level": null,
+                "verification_status": "Unverified",
+                "source_ref": null,
+                "test_conditions": null,
+                "note": "Not reported in standard ISO summary table."
+              }
+            },
+            "thermal": {
+              "hdt_1_8_mpa": {
+                "value": 83,
+                "unit": "°C",
+                "test_method": "ISO 75",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa, unannealed"
+              },
+              "vicat_softening_temperature": {
+                "value": 104,
+                "unit": "°C",
+                "test_method": "ISO 306",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 N, 50°C/hr"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.05,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mvr": {
+                "value": 19,
+                "unit": "cm3/10 min",
+                "test_method": "ISO 1133",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "220°C / 10 kg"
+              },
+              "mold_shrinkage": {
+                "value": 0.55,
+                "tolerance": 0.15,
+                "unit": "%",
+                "test_method": "ISO 294-4",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "0.4 - 0.7%"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 80,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "2 - 4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "200 - 230",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "HB",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.5 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin ABS grade"
+              }
+            }
+          }
+        },
+        {
+          "manufacturer": "CHIMEI Corporation",
+          "grade": "POLYLAC® PA-765A",
+          "application": "UL 94 V-0 Flame Retardant Injection Molding ABS",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "CHIMEI POLYLAC® PA-765A Technical Data Sheet",
+            "url": "https://www.chimeicorp.com/en-US/products/abs-resin/flame-retardant-grade/pa-765a",
+            "revision_date": "2024-02-01",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_strength": {
+                "value": 43,
+                "unit": "MPa",
+                "test_method": "ISO 527",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min, Yield"
+              },
+              "flexural_strength": {
+                "value": 68,
+                "unit": "MPa",
+                "test_method": "ISO 178",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "2 mm/min"
+              },
+              "charpy_notched_impact": {
+                "value": 16,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "thermal": {
+              "hdt_1_8_mpa": {
+                "value": 85,
+                "unit": "°C",
+                "test_method": "ISO 75",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa, unannealed"
+              },
+              "vicat_softening_temperature": {
+                "value": 98,
+                "unit": "°C",
+                "test_method": "ISO 306",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 N"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.18,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mvr": {
+                "value": 38,
+                "unit": "cm3/10 min",
+                "test_method": "ISO 1133",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "220°C / 10 kg"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 80,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "2 - 4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "190 - 220",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Avoid overheating FR additives"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "V-0",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.5 mm (All colors)"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin FR-ABS"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "PC",
+      "name": "Polycarbonate",
+      "type": "Virgin",
+      "category": "Engineering Thermoplastic",
+      "recycling_process": null,
+      "description": "UV-stabilized, low-viscosity polycarbonate offering high impact toughness and dimensional thermal stability.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "Covestro AG",
+          "grade": "Makrolon® 2407",
+          "application": "UV-Stabilized Transparent Engineering Components",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Covestro Makrolon® 2407 ISO Technical Data Sheet",
+            "url": "https://solutions.covestro.com/en/products/makrolon/makrolon-2407_00894997-00010539",
+            "revision_date": "2024-03-01",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 2400,
+                "unit": "MPa",
+                "test_method": "ISO 527-1,-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1 mm/min"
+              },
+              "tensile_strength": {
+                "value": 66,
+                "unit": "MPa",
+                "test_method": "ISO 527-1,-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min, Yield"
+              },
+              "charpy_notched_impact": {
+                "value": 60,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179-1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C, 3 mm"
+              }
+            },
+            "thermal": {
+              "hdt_1_8_mpa": {
+                "value": 124,
+                "unit": "°C",
+                "test_method": "ISO 75-1,-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              },
+              "glass_transition_temperature": {
+                "value": 145,
+                "unit": "°C",
+                "test_method": "ISO 11357-1,-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10°C/min"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.2,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183-1",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mvr": {
+                "value": 19,
+                "unit": "cm3/10 min",
+                "test_method": "ISO 1133-1",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "300°C / 1.2 kg"
+              },
+              "water_absorption": {
+                "value": 0.3,
+                "unit": "%",
+                "test_method": "ISO 62",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Saturation in water at 23°C"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 120,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "2 - 4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "280 - 320",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "V-2",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "0.75 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PC grade"
+              }
+            }
+          }
+        },
+        {
+          "manufacturer": "SABIC",
+          "grade": "LEXAN™ 141R",
+          "application": "General Purpose High-Impact Polycarbonate with Mold Release",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "SABIC LEXAN™ 141R Technical Data Sheet",
+            "url": "https://www.sabic.com/en/products/polymers/polycarbonate-pc/lexan-resin",
+            "revision_date": "2023-10-15",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 2350,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1 mm/min"
+              },
+              "tensile_strength": {
+                "value": 63,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min, Yield"
+              },
+              "charpy_notched_impact": {
+                "value": 65,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179-1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "thermal": {
+              "hdt_1_8_mpa": {
+                "value": 127,
+                "unit": "°C",
+                "test_method": "ISO 75-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              },
+              "vicat_softening_temperature": {
+                "value": 144,
+                "unit": "°C",
+                "test_method": "ISO 306",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "B120 (50 N)"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.2,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mvr": {
+                "value": 10.5,
+                "unit": "cm3/10 min",
+                "test_method": "ISO 1133",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "300°C / 1.2 kg"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 120,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "3 - 4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "290 - 310",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "V-2",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.5 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PC"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "PA6",
+      "name": "Polyamide 6",
+      "type": "Virgin",
+      "category": "Polyamide",
+      "recycling_process": null,
+      "description": "Unreinforced, easy-flowing Polyamide 6 with high mechanical stiffness and chemical resistance (hygroscopic).",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "BASF SE",
+          "grade": "Ultramid® B3S",
+          "application": "Fast-Cycling Injection Molding Structural Parts",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "BASF Ultramid® B3S Technical Data Sheet",
+            "url": "https://plastics-rubber.basf.com/global/en/performance_polymers/products/ultramid.html",
+            "revision_date": "2024-02-10",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Mechanical values depend strongly on moisture conditioning (Dry as Molded vs. 50% RH).",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 3500,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Dry as Molded (DAM); Conditioned (50% RH) drops to ~1200 MPa",
+                "note": "Hygroscopic warning: verify conditioned stiffness before structural sign-off."
+              },
+              "tensile_strength": {
+                "value": 90,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Dry as Molded (DAM); Conditioned ~45 MPa"
+              },
+              "charpy_notched_impact": {
+                "value": 4.0,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179/1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C, Dry as Molded (DAM); Conditioned ~50 kJ/m2"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 220,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10 K/min"
+              },
+              "hdt_1_8_mpa": {
+                "value": 65,
+                "unit": "°C",
+                "test_method": "ISO 75-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.13,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mvr": {
+                "value": 160,
+                "unit": "cm3/10 min",
+                "test_method": "ISO 1133",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "275°C / 5 kg"
+              },
+              "water_absorption": {
+                "value": 9.5,
+                "unit": "%",
+                "test_method": "ISO 62",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Saturation in water at 23°C"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 80,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 hours (target moisture < 0.15%)"
+              },
+              "melt_temperature_range": {
+                "value": "250 - 270",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "V-2",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.6 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PA6 grade"
+              }
+            }
+          }
+        },
+        {
+          "manufacturer": "BASF SE",
+          "grade": "Ultramid® B3EG6",
+          "application": "30% Glass Fiber Reinforced Structural Polyamide 6",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "BASF Ultramid® B3EG6 Technical Data Sheet",
+            "url": "https://plastics-rubber.basf.com/global/en/performance_polymers/products/ultramid.html",
+            "revision_date": "2024-02-15",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Mechanical properties vary significantly between Dry as Molded (DAM) and Conditioned (50% RH).",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 9500,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DAM; Conditioned (50% RH) drops to ~6000 MPa",
+                "note": "High stiffness structural grade; account for moisture conditioning."
+              },
+              "tensile_strength": {
+                "value": 180,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DAM; Conditioned ~115 MPa"
+              },
+              "charpy_notched_impact": {
+                "value": 14,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179/1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C, DAM; Conditioned ~22 kJ/m2"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 220,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10 K/min"
+              },
+              "hdt_1_8_mpa": {
+                "value": 200,
+                "unit": "°C",
+                "test_method": "ISO 75-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.36,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "water_absorption": {
+                "value": 6.5,
+                "unit": "%",
+                "test_method": "ISO 62",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Saturation in water at 23°C"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 80,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "270 - 290",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "HB",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.6 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PA6-GF30"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "PA66",
+      "name": "Polyamide 66",
+      "type": "Virgin",
+      "category": "Polyamide",
+      "recycling_process": null,
+      "description": "Higher-melting engineering polyamide offering superior heat resistance and stiffness over PA6.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "BASF SE",
+          "grade": "Ultramid® A3K",
+          "application": "Unreinforced High-Heat Injection Molding Polyamide 66",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "BASF Ultramid® A3K Technical Data Sheet",
+            "url": "https://plastics-rubber.basf.com/global/en/performance_polymers/products/ultramid.html",
+            "revision_date": "2024-02-10",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 3100,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DAM; Conditioned ~1500 MPa"
+              },
+              "tensile_strength": {
+                "value": 85,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DAM; Conditioned ~55 MPa"
+              },
+              "charpy_notched_impact": {
+                "value": 5.5,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179/1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C, DAM"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 260,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10 K/min"
+              },
+              "hdt_1_8_mpa": {
+                "value": 75,
+                "unit": "°C",
+                "test_method": "ISO 75-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.13,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "water_absorption": {
+                "value": 8.5,
+                "unit": "%",
+                "test_method": "ISO 62",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Saturation at 23°C"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 80,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "280 - 300",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "V-2",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.6 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PA66"
+              }
+            }
+          }
+        },
+        {
+          "manufacturer": "BASF SE",
+          "grade": "Ultramid® A3EG6",
+          "application": "30% Glass Fiber Reinforced Under-the-Hood PA66",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "BASF Ultramid® A3EG6 Technical Data Sheet",
+            "url": "https://plastics-rubber.basf.com/global/en/performance_polymers/products/ultramid.html",
+            "revision_date": "2024-02-10",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 10000,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DAM; Conditioned ~7200 MPa"
+              },
+              "tensile_strength": {
+                "value": 190,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DAM; Conditioned ~130 MPa"
+              },
+              "charpy_notched_impact": {
+                "value": 12,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179/1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C, DAM"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 260,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10 K/min"
+              },
+              "hdt_1_8_mpa": {
+                "value": 250,
+                "unit": "°C",
+                "test_method": "ISO 75-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.36,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 80,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "285 - 305",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "HB",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.6 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PA66-GF30"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "POM",
+      "name": "Polyoxymethylene (Acetal)",
+      "type": "Virgin",
+      "category": "Engineering Thermoplastic",
+      "recycling_process": null,
+      "description": "Low-friction, high-fatigue crystalline engineering plastic for precision gears, bearings, and clips.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "Celanese Corporation",
+          "grade": "Hostaform® C 9021",
+          "application": "Standard Injection Molding POM Copolymer",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Celanese Hostaform® C 9021 Technical Data Sheet",
+            "url": "https://www.celanese.com/products/hostaform-pom",
+            "revision_date": "2023-12-01",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 2850,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1 mm/min"
+              },
+              "tensile_strength": {
+                "value": 64,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min, Yield"
+              },
+              "charpy_notched_impact": {
+                "value": 6.5,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179/1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 166,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10 K/min"
+              },
+              "hdt_1_8_mpa": {
+                "value": 102,
+                "unit": "°C",
+                "test_method": "ISO 75-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.41,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mvr": {
+                "value": 8.0,
+                "unit": "cm3/10 min",
+                "test_method": "ISO 1133",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "190°C / 2.16 kg"
+              },
+              "water_absorption": {
+                "value": 0.65,
+                "unit": "%",
+                "test_method": "ISO 62",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Saturation at 23°C"
+              }
+            },
+            "processing": {
+              "melt_temperature_range": {
+                "value": "190 - 210",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Do not exceed 230°C (formaldehyde risk)"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "HB",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.5 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin POM Copolymer"
+              }
+            }
+          }
+        },
+        {
+          "manufacturer": "Delrin",
+          "grade": "Delrin® 500P NC010",
+          "application": "High-Stiffness General Purpose POM Homopolymer",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Delrin® 500P NC010 Technical Data Sheet",
+            "url": "https://www.delrin.com/en-us/products/delrin-500p.html",
+            "revision_date": "2024-01-20",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 3100,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1 mm/min"
+              },
+              "tensile_strength": {
+                "value": 70,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min, Yield"
+              },
+              "charpy_notched_impact": {
+                "value": 9.0,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179/1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 178,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10 K/min"
+              },
+              "hdt_1_8_mpa": {
+                "value": 95,
+                "unit": "°C",
+                "test_method": "ISO 75-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.42,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mvr": {
+                "value": 13,
+                "unit": "cm3/10 min",
+                "test_method": "ISO 1133",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "190°C / 2.16 kg"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 80,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "2 - 4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "205 - 215",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "HB",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.5 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin POM Homopolymer"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "PBT",
+      "name": "Polybutylene Terephthalate",
+      "type": "Virgin",
+      "category": "Polyester",
+      "recycling_process": null,
+      "description": "Fast-crystallizing semi-crystalline polyester with low moisture absorption and high dielectric strength.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "Envalior",
+          "grade": "Pocan® B 1305",
+          "application": "Unreinforced Low-Viscosity Injection Molding PBT",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Envalior Pocan® B 1305 Technical Data Sheet",
+            "url": "https://www.envalior.com/en-us/products/pocan/b-1305.html",
+            "revision_date": "2023-11-10",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 2600,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1 mm/min"
+              },
+              "tensile_strength": {
+                "value": 55,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min, Yield"
+              },
+              "charpy_notched_impact": {
+                "value": 4.5,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179-1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 225,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10 K/min"
+              },
+              "hdt_1_8_mpa": {
+                "value": 60,
+                "unit": "°C",
+                "test_method": "ISO 75-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.3,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "water_absorption": {
+                "value": 0.5,
+                "unit": "%",
+                "test_method": "ISO 62",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Saturation at 23°C"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 120,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "250 - 270",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "HB",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.5 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PBT"
+              }
+            }
+          }
+        },
+        {
+          "manufacturer": "Envalior",
+          "grade": "Pocan® B 3235",
+          "application": "30% Glass Fiber Reinforced PBT for Electrical Connectors",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Envalior Pocan® B 3235 Technical Data Sheet",
+            "url": "https://www.envalior.com/en-us/products/pocan/b-3235.html",
+            "revision_date": "2023-11-10",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 9800,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1 mm/min"
+              },
+              "tensile_strength": {
+                "value": 135,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "5 mm/min"
+              },
+              "charpy_notched_impact": {
+                "value": 10,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179-1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 225,
+                "unit": "°C",
+                "test_method": "ISO 11357-1/-3",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10 K/min"
+              },
+              "hdt_1_8_mpa": {
+                "value": 205,
+                "unit": "°C",
+                "test_method": "ISO 75-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.55,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 120,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "250 - 270",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "HB",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.5 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PBT-GF30"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "HDPE",
+      "name": "High-Density Polyethylene",
+      "type": "Virgin",
+      "category": "Polyolefin",
+      "recycling_process": null,
+      "description": "Chemical-resistant, food-safe polyolefin for rigid caps, closures, containers, and industrial crates.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "Braskem",
+          "grade": "HD7255LS-L",
+          "application": "High-Stiffness Injection Molding HDPE for Caps & Closures",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Braskem HD7255LS-L Technical Data Sheet",
+            "url": "https://www.braskem.com.br/usa/products",
+            "revision_date": "2023-08-18",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 1250,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1 mm/min"
+              },
+              "tensile_strength": {
+                "value": 28,
+                "unit": "MPa",
+                "test_method": "ISO 527-1/-2",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min, Yield"
+              },
+              "charpy_notched_impact": {
+                "value": 4.5,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179/1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 131,
+                "unit": "°C",
+                "test_method": "ISO 11357-3",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DSC"
+              },
+              "vicat_softening_temperature": {
+                "value": 124,
+                "unit": "°C",
+                "test_method": "ISO 306",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "10 N"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 0.955,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mfr": {
+                "value": 4.0,
+                "unit": "g/10 min",
+                "test_method": "ISO 1133",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "190°C / 2.16 kg"
+              }
+            },
+            "processing": {
+              "melt_temperature_range": {
+                "value": "190 - 230",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Injection molding"
+              }
+            },
+            "sustainability": {
+              "food_contact_compliance": {
+                "value": "FDA 21 CFR 177.1520 & EU 10/2011 Compliant",
+                "unit": "Regulation",
+                "test_method": "FDA / EU",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Food-contact approved"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin HDPE"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "PMMA",
+      "name": "Polymethyl Methacrylate (Acrylic)",
+      "type": "Virgin",
+      "category": "Acrylic",
+      "recycling_process": null,
+      "description": "Optical-clarity amorphous thermoplastic with superior UV weathering resistance and surface hardness.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "CHIMEI Corporation",
+          "grade": "ACRYPOL® CM-205",
+          "application": "High-Heat Optical Grade Injection Molding PMMA",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "CHIMEI ACRYPOL® CM-205 Technical Data Sheet",
+            "url": "https://www.chimeicorp.com/en-US/products/pmma-resin/cm-205",
+            "revision_date": "2024-01-10",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 3200,
+                "unit": "MPa",
+                "test_method": "ISO 527",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1 mm/min"
+              },
+              "tensile_strength": {
+                "value": 72,
+                "unit": "MPa",
+                "test_method": "ISO 527",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "5 mm/min"
+              },
+              "charpy_notched_impact": {
+                "value": 1.6,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C, Brittle notch sensitivity"
+              }
+            },
+            "thermal": {
+              "hdt_1_8_mpa": {
+                "value": 98,
+                "unit": "°C",
+                "test_method": "ISO 75",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa, annealed"
+              },
+              "vicat_softening_temperature": {
+                "value": 108,
+                "unit": "°C",
+                "test_method": "ISO 306",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 N"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.19,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mvr": {
+                "value": 1.8,
+                "unit": "cm3/10 min",
+                "test_method": "ISO 1133",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "230°C / 3.8 kg"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 85,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "3 - 4 hours"
+              },
+              "melt_temperature_range": {
+                "value": "220 - 250",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Optical molding"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "HB",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.5 mm"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin Optical PMMA"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "PLA",
+      "name": "Polylactic Acid (Bio-based)",
+      "type": "Bio-based",
+      "category": "Biopolymer",
+      "recycling_process": "Industrial Composting (EN 13432)",
+      "description": "Renewable plant-derived polyester suitable for cold-food packaging, with low heat deflection temperature (~55°C).",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "NatureWorks LLC",
+          "grade": "Ingeo™ Biopolymer 4043D",
+          "application": "Bio-Based Food-Contact PLA Film & Thermoforming Grade",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "NatureWorks Ingeo™ 4043D Technical Data Sheet",
+            "url": "https://www.natureworksllc.com/products/ingeo-biopolymer",
+            "revision_date": "2023-07-01",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 3500,
+                "unit": "MPa",
+                "test_method": "ASTM D882",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Film/Sheet tensile modulus"
+              },
+              "tensile_strength": {
+                "value": 53,
+                "unit": "MPa",
+                "test_method": "ASTM D882",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Yield"
+              },
+              "elongation_at_break": {
+                "value": 6.0,
+                "unit": "%",
+                "test_method": "ASTM D882",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Brittle without impact modifier"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 150,
+                "unit": "°C",
+                "test_method": "ASTM D3418",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DSC peak (145 - 160°C)"
+              },
+              "hdt_0_45_mpa": {
+                "value": 55,
+                "unit": "°C",
+                "test_method": "ASTM E2092",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "0.45 MPa — not suitable for hot liquids above 50°C",
+                "note": "Low HDT warning: deforms in hot beverage applications."
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.24,
+                "unit": "g/cm3",
+                "test_method": "ASTM D792",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "mfr": {
+                "value": 6.0,
+                "unit": "g/10 min",
+                "test_method": "ASTM D1238",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "210°C / 2.16 kg"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 80,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "4 hours, dew point -40°C"
+              }
+            },
+            "sustainability": {
+              "food_contact_compliance": {
+                "value": "FDA 21 CFR & EU 10/2011 Food Contact Approved",
+                "unit": "Regulation",
+                "test_method": "FDA / EU",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Cold food & drink approved"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "ASTM D6866",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "100% Bio-based renewable carbon; Industrial Compostable EN 13432"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "PEEK",
+      "name": "Polyether Ether Ketone",
+      "type": "Virgin",
+      "category": "High-Performance Polymer",
+      "recycling_process": null,
+      "description": "Ultra-high-temperature semi-crystalline polymer for aerospace, semiconductor, and medical implants.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "Victrex plc",
+          "grade": "Victrex® PEEK 450G",
+          "application": "Standard Viscosity Unreinforced High-Temperature PEEK",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Victrex® PEEK 450G Technical Data Sheet",
+            "url": "https://www.victrex.com/en/products/polymers/peek-polymers",
+            "revision_date": "2024-01-05",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are typical values for reference. Confirm batch quality via COA.",
+          "properties": {
+            "mechanical": {
+              "tensile_modulus": {
+                "value": 4000,
+                "unit": "MPa",
+                "test_method": "ISO 527",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "tensile_strength": {
+                "value": 98,
+                "unit": "MPa",
+                "test_method": "ISO 527",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "50 mm/min, Yield"
+              },
+              "charpy_notched_impact": {
+                "value": 7.0,
+                "unit": "kJ/m2",
+                "test_method": "ISO 179/1eA",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              }
+            },
+            "thermal": {
+              "melting_temperature": {
+                "value": 343,
+                "unit": "°C",
+                "test_method": "ISO 11357",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "DSC peak"
+              },
+              "hdt_1_8_mpa": {
+                "value": 152,
+                "unit": "°C",
+                "test_method": "ISO 75-f",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.80 MPa"
+              },
+              "glass_transition_temperature": {
+                "value": 143,
+                "unit": "°C",
+                "test_method": "ISO 11357",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Tg"
+              }
+            },
+            "physical": {
+              "density": {
+                "value": 1.3,
+                "unit": "g/cm3",
+                "test_method": "ISO 1183",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "23°C"
+              },
+              "water_absorption": {
+                "value": 0.45,
+                "unit": "%",
+                "test_method": "ISO 62",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Saturation at 23°C"
+              }
+            },
+            "processing": {
+              "drying_temperature": {
+                "value": 150,
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "3 hours"
+              },
+              "melt_temperature_range": {
+                "value": "370 - 400",
+                "unit": "°C",
+                "test_method": "Manufacturer Guideline",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "High-temp barrel required"
+              }
+            },
+            "sustainability": {
+              "flammability_ul94": {
+                "value": "V-0",
+                "unit": "UL 94",
+                "test_method": "UL 94",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "1.45 mm (Inherently flame retardant)"
+              },
+              "pcr_content": {
+                "value": 0,
+                "unit": "%",
+                "test_method": "Manufacturer Declaration",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": "Virgin PEEK"
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

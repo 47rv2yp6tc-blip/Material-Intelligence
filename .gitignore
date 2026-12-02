@@ -1,5 +1,17 @@
+# Python & Virtual Environments
 .venv/
+venv/
+env/
 __pycache__/
-*.pyc
-.pytest_cache/
-backend/storage/
+*.py[cod]
+*$py.class
+
+# Local Backups & Temp Scripts
+_backup_*/
+_tmp_*.py
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

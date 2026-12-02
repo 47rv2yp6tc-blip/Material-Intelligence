@@ -1729,3 +1729,494 @@ if (chartMetricTabs) {
  * Initialize application.
  */
 loadMaterials();
+
+
+;(() => {
+  function escapeHtml(unsafe) {
+    if (unsafe === null || unsafe === undefined) return "";
+    return String(unsafe)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function injectPrintV4Styles() {
+    if (document.getElementById("mi-print-v4-style")) return;
+    const style = document.createElement("style");
+    style.id = "mi-print-v4-style";
+    style.textContent = `
+      .mi-print-only { display: none; }
+      @media print {
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        body { background: #ffffff !important; color: #0f172a !important; font-size: 10pt; line-height: 1.45; }
+        header, nav, .demo-role-switcher, .no-print, button, .btn, footer,
+        input[type="text"], input[type="search"], select, .filter-bar, .preset-bar {
+          display: none !important;
+        }
+        .mi-print-only { display: block !important; }
+        .mi-print-section {
+          margin-bottom: 14px !important;
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+        .card, section, .chart-container, .ai-report-box, .ai-disclaimer-banner {
+          box-shadow: none !important;
+          border: 1px solid #cbd5e1 !important;
+          break-inside: avoid;
+          page-break-inside: avoid;
+          margin-bottom: 12px !important;
+        }
+        table { width: 100% !important; border-collapse: collapse !important; font-size: 8.8pt; }
+        th, td { border: 1px solid #94a3b8 !important; padding: 5px 7px !important; }
+        tr { break-inside: avoid; page-break-inside: avoid; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function getActiveLang() {
+    return (window.MI_I18N && window.MI_I18N.getLang()) || localStorage.getItem("mi_lang") || "zh";
+  }
+
+  function analyzeCurrentComparison(mainEl, appScenario, lang) {
+    const rawText = mainEl.innerText || "";
+    const tables = Array.from(mainEl.querySelectorAll("table"));
+    let missingCount = 0;
+    let verifiedCount = 0;
+
+    tables.forEach((tbl) => {
+      Array.from(tbl.querySelectorAll("td")).forEach((td) => {
+        const txt = (td.textContent || "").trim();
+        if (!txt) return;
+        if (/MISSING|未公開|缺漏/i.test(txt)) {
+          missingCount += 1;
+        } else if (/\d+(?:\.\d+)?\s*(?:MPa|GPa|°C|℃|%|g\/cm|kJ\/m|J\/m|g\/10|dl\/g)/i.test(txt)) {
+          verifiedCount += 1;
+        }
+      });
+    });
+
+    const hasRpp = /\brPP\b|Borcycle/i.test(rawText);
+    const hasPet = /\bPET\b|Tairilin|Arnite|RAMAPET/i.test(rawText);
+    const hasRpet = /\brPET\b|TopGreen/i.test(rawText);
+    const hasPa = /\bPA6\b|\bPA66\b|Ultramid/i.test(rawText);
+    const hasPla = /\bPLA\b|Ingeo/i.test(rawText);
+
+    const complianceAlerts = [];
+    if (appScenario === "food") {
+      if (hasRpp) {
+        complianceAlerts.push({
+          level: "FAIL",
+          text: lang === "en"
+            ? "[COMPLIANCE HARD GATE FAIL] Borealis Borcycle™ rPP: Official TDS explicitly prohibits food, beverage, potable water, and medical contact. Strictly disqualified."
+            : "【法規紅燈攔截】Borealis Borcycle™ rPP：原廠 TDS 明確禁止用於食品、飲料、飲用水接觸及醫療應用，本專案嚴禁選用。"
+        });
+      }
+      if (hasPet) {
+        complianceAlerts.push({
+          level: "PASS",
+          text: lang === "en"
+            ? "[COMPLIANCE PASS] Virgin PET grades (e.g., Tairilin® 3842 / Arnite® A04 900) comply with FDA 21 CFR 177.1630 & EU food-contact regulations."
+            : "【法規合規通過】原生 PET 牌號（如南亞 Tairilin® 3842 / Envalior Arnite® A04 900）符合 FDA 21 CFR 177.1630 與歐盟食品接觸規範。"
+        });
+      }
+      if (hasRpet) {
+        complianceAlerts.push({
+          level: "WARN",
+          text: lang === "en"
+            ? "[CONDITIONAL PASS] Food-grade rPET (e.g., TopGreen® rPET) requires batch-specific FDA LNO / EFSA compliance certificates."
+            : "【合規條件審查】食品級 rPET（如遠東新 TopGreen® rPET）須逐批檢附 FDA LNO / EFSA 認證與 COA 方可接觸食品。"
+        });
+      }
+      if (hasPla) {
+        complianceAlerts.push({
+          level: "WARN",
+          text: lang === "en"
+            ? "[THERMAL LIMITATION] Bio-based PLA (Ingeo™ 4043D) is approved for cold food/drink only (HDT ~55°C); unsuitable for hot liquids."
+            : "【耐熱邊界警示】生質 PLA（Ingeo™ 4043D）僅適用於冷飲與冷食接觸（HDT 約 55°C），嚴禁盛裝熱飲。"
+        });
+      }
+    } else if (appScenario === "heat") {
+      complianceAlerts.push({
+        level: "WARN",
+        text: lang === "en"
+          ? "[THERMAL AUDIT] Prioritize HDT (1.80 MPa) and Tm comparisons; verify ISO 75 / ISO 11357 vs. ASTM test conditions before sign-off."
+          : "【高溫工況檢核】請優先比對熱變形溫度 (HDT 1.80 MPa) 與熔點 (Tm)，並確認測試標準（ISO 75 / ISO 11357 vs. ASTM）是否一致。"
+      });
+    } else {
+      complianceAlerts.push({
+        level: "PASS",
+        text: lang === "en"
+          ? "[STANDARD AUDIT] No regulatory disqualification triggered for general industrial enclosures; optimize stiffness-to-impact trade-off."
+          : "【一般結構件檢核】目前比對材料無特定法規禁令，建議依剛性模數、耐衝擊性與再生料比例進行權衡。"
+      });
+    }
+
+    const validationActions = [];
+    if (missingCount > 0) {
+      validationActions.push(
+        lang === "en"
+          ? `[LAB TESTING REQUIRED] ${missingCount} property cells are marked MISSING (not reported in TDS; zero AI fabrication). Schedule third-party lab testing prior to tooling release.`
+          : `【缺值補測任務】目前比對表含 ${missingCount} 項 MISSING（原廠未公開實測值，系統嚴格不推估），開模前須委外第三方實驗室補測確認。`
+      );
+    }
+    if (hasPet || hasRpet) {
+      validationActions.push(
+        lang === "en"
+          ? "[PET DRYING CONTROL] Maintain desiccant dryer dew point at -40°C (160–170°C for 4–6 hrs) to prevent hydrolytic degradation and acetaldehyde (AA) spike."
+          : "【PET / rPET 乾燥管控】成型前須確保除濕乾燥機露點達 -40°C（160–170°C 乾燥 4–6 小時），防止水解脆化與乙醛 (AA) 超標。"
+      );
+    }
+    if (hasPa) {
+      validationActions.push(
+        lang === "en"
+          ? "[POLYAMIDE MOISTURE CONDITIONING] PA6/PA66 stiffness drops significantly from Dry-as-Molded (DAM) to 50% RH conditioned state; verify FEA safety factors using conditioned modulus."
+          : "【尼龍吸濕折減核算】PA6 / PA66 由射出乾態 (DAM) 達 50% RH 吸濕平衡後模數顯著下降，結構安全係數須採調濕態數據核算。"
+      );
+    }
+    if (hasRpp) {
+      validationActions.push(
+        lang === "en"
+          ? "[PCR BATCH CONSISTENCY] Post-consumer rPP exhibits lot-to-lot MFR, color, and odor variance; enforce incoming COA inspection and T1 shrinkage checks."
+          : "【rPP 批次穩定性管控】消費後再生聚丙烯批次間可能存在色差、氣味與 MFR 波動，須執行進料 COA 檢驗與首件尺寸收縮率抽檢。"
+      );
+    }
+    if (validationActions.length === 0) {
+      validationActions.push(
+        lang === "en"
+          ? "[T1 MOLDING TRIAL] Conduct T1 injection molding trials within manufacturer melt/mold temperature windows and archive batch COA."
+          : "【標準試模驗證】依據原廠 TDS 建議熔溫與模溫視窗進行首件試模（T1），並留存出廠檢驗報告 (COA)。"
+      );
+    }
+
+    const sources = lang === "en"
+      ? [
+          "Nan Ya Plastics Tairilin® PET 3842 Official TDS — Bottle Grade Copolyester (IV 0.840 dl/g, JIS K-5101 / ASTM D3418)",
+          "Envalior Arnite® A04 900 Official TDS — Injection Grade Crystalline PET (ISO 1183 / ISO 527-1,-2)",
+          "Borealis Borcycle™ XPF1011SY-90 / GD3600SY Official TDS — PCR PP (ISO 1183-1 / ISO 527-2 / EN 15343)",
+          "CHIMEI POLYLAC® PA-757 / PA-765A & Covestro Makrolon® 2407 / BASF Ultramid® B3S / Victrex® PEEK 450G Official TDS"
+        ]
+      : [
+          "南亞塑膠 Tairilin® PET 3842 官方技術規格書 (TDS) — 瓶級共聚酯 (IV 0.840 dl/g, JIS K-5101 / ASTM D3418)",
+          "Envalior Arnite® A04 900 官方技術規格書 (TDS) — 射出級結晶 PET (ISO 1183 / ISO 527-1,-2)",
+          "Borealis Borcycle™ XPF1011SY-90 / GD3600SY 官方技術規格書 (TDS) — 消費後再生 PP (ISO 1183-1 / ISO 527-2 / EN 15343)",
+          "奇美 POLYLAC® PA-757 / PA-765A、Covestro Makrolon® 2407、BASF Ultramid® B3S、Victrex® PEEK 450G 官方 TDS"
+        ];
+
+    return { verifiedCount, missingCount, complianceAlerts, validationActions, sources };
+  }
+
+  function initEngineeringPdfReportV4() {
+    const main = document.querySelector("main") || document.body;
+    if (!main || document.getElementById("mi-export-v4-bar")) return;
+
+    injectPrintV4Styles();
+
+    const bar = document.createElement("div");
+    bar.id = "mi-export-v4-bar";
+    bar.className = "no-print";
+    bar.style.cssText = "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0 16px 0;padding:12px 14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;";
+
+    bar.innerHTML = `
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
+        <label id="mi-v4-proj-lbl" for="mi-v4-proj" style="font-size:0.85rem;font-weight:700;color:#1e293b;">報告專案案號：</label>
+        <input id="mi-v4-proj" type="text" value="PRJ-2026-01 食品級冷飲杯再生料替代評估" style="min-width:250px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.85rem;background:#fff;" />
+        <label id="mi-v4-scen-lbl" for="mi-v4-scenario" style="font-size:0.85rem;font-weight:700;color:#1e293b;">法規檢核情境：</label>
+        <select id="mi-v4-scenario" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.85rem;background:#fff;">
+          <option value="food">食品／飲料直接接觸 (FDA / EU 紅燈攔截)</option>
+          <option value="general">一般工業／機構外殼 (標準工程選材)</option>
+          <option value="heat">高溫耐熱結構件 (Tm / HDT 重點檢核)</option>
+        </select>
+      </div>
+      <button id="mi-v4-export-btn" type="button" style="background:#0f172a;color:#ffffff;border:none;border-radius:8px;padding:8px 16px;font-weight:600;font-size:0.88rem;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,0.16);">
+        匯出 8 章節正式工程報告 (PDF)
+      </button>
+    `;
+
+    const topPrintBlock = document.createElement("div");
+    topPrintBlock.id = "mi-v4-print-top";
+    topPrintBlock.className = "mi-print-only";
+
+    const bottomPrintBlock = document.createElement("div");
+    bottomPrintBlock.id = "mi-v4-print-bottom";
+    bottomPrintBlock.className = "mi-print-only";
+
+    main.insertBefore(topPrintBlock, main.firstChild);
+    main.insertBefore(bar, topPrintBlock.nextSibling);
+    main.appendChild(bottomPrintBlock);
+
+    function syncControlBarLang(lang) {
+      const projInput = document.getElementById("mi-v4-proj");
+      const scenSel = document.getElementById("mi-v4-scenario");
+      const btn = document.getElementById("mi-v4-export-btn");
+      const projLbl = document.getElementById("mi-v4-proj-lbl");
+      const scenLbl = document.getElementById("mi-v4-scen-lbl");
+
+      if (lang === "en") {
+        if (projLbl) projLbl.textContent = "Project ID / Part:";
+        if (scenLbl) scenLbl.textContent = "Compliance Gate:";
+        if (projInput && projInput.value === "PRJ-2026-01 食品級冷飲杯再生料替代評估") {
+          projInput.value = "PRJ-2026-01 Food-Grade Cold Cup PCR Material Evaluation";
+        }
+        if (scenSel) {
+          scenSel.options[0].text = "Direct Food / Beverage Contact (FDA / EU Hard Gate)";
+          scenSel.options[1].text = "General Industrial / Enclosure (Standard Engineering)";
+          scenSel.options[2].text = "High-Temperature Structural Part (Tm / HDT Focus)";
+        }
+        if (btn) btn.textContent = "Export 8-Chapter Engineering Report (PDF)";
+      } else {
+        if (projLbl) projLbl.textContent = "報告專案案號：";
+        if (scenLbl) scenLbl.textContent = "法規檢核情境：";
+        if (projInput && projInput.value === "PRJ-2026-01 Food-Grade Cold Cup PCR Material Evaluation") {
+          projInput.value = "PRJ-2026-01 食品級冷飲杯再生料替代評估";
+        }
+        if (scenSel) {
+          scenSel.options[0].text = "食品／飲料直接接觸 (FDA / EU 紅燈攔截)";
+          scenSel.options[1].text = "一般工業／機構外殼 (標準工程選材)";
+          scenSel.options[2].text = "高溫耐熱結構件 (Tm / HDT 重點檢核)";
+        }
+        if (btn) btn.textContent = "匯出 8 章節正式工程報告 (PDF)";
+      }
+    }
+
+    syncControlBarLang(getActiveLang());
+    window.addEventListener("mi-lang-change", (e) => syncControlBarLang(e.detail.lang));
+
+    document.getElementById("mi-v4-export-btn").addEventListener("click", () => {
+      const lang = getActiveLang();
+      const now = new Date();
+      const ymd = now.getFullYear().toString() +
+        String(now.getMonth() + 1).padStart(2, "0") +
+        String(now.getDate()).padStart(2, "0");
+      const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+      const docId = `MAT-EVAL-${ymd}-${hm}`;
+      const dateStr = now.toLocaleString(lang === "en" ? "en-US" : "zh-TW");
+
+      const projName = (document.getElementById("mi-v4-proj").value || "").trim() ||
+        (lang === "en" ? "Untitled Engineering Evaluation" : "未命名工程選材專案");
+      const scenarioEl = document.getElementById("mi-v4-scenario");
+      const scenarioVal = scenarioEl.value;
+      const scenarioLabel = scenarioEl.options[scenarioEl.selectedIndex].text;
+
+      const audit = analyzeCurrentComparison(main, scenarioVal, lang);
+      const hasFail = audit.complianceAlerts.some((a) => a.level === "FAIL");
+
+      if (lang === "en") {
+        topPrintBlock.innerHTML = `
+          <div class="mi-print-section" style="border-bottom:2px solid #0f172a;padding-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;">
+              <div>
+                <div style="font-size:8.5pt;font-weight:700;color:#2563eb;letter-spacing:0.5px;">CHAPTER 1 · DOCUMENT CONTROL HEADER</div>
+                <strong style="font-size:15pt;color:#0f172a;">Material Intelligence Engineering Selection Report</strong>
+                <div style="font-size:9.5pt;color:#1e293b;margin-top:5px;">
+                  <strong>Project &amp; Component:</strong> ${escapeHtml(projName)}
+                </div>
+              </div>
+              <div style="text-align:right;font-size:8.5pt;color:#334155;line-height:1.5;">
+                <div><strong>Document ID:</strong> ${escapeHtml(docId)}</div>
+                <div><strong>Export Date:</strong> ${escapeHtml(dateStr)}</div>
+                <div><strong>Governance:</strong> Zero-Hallucination (MISSING Unestimated)</div>
+              </div>
+            </div>
+          </div>
+          <div class="mi-print-section" style="border:1px solid #94a3b8;border-radius:6px;padding:9px 12px;background:#f8fafc;">
+            <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:5px;">
+              Chapter 2: Executive Decision &amp; Regulatory Compliance Hard Gate
+            </div>
+            <ul style="margin:0 0 0 18px;padding:0;font-size:8.8pt;line-height:1.5;">
+              ${audit.complianceAlerts.map((a) => `<li style="color:${a.level === "FAIL" ? "#b91c1c" : a.level === "PASS" ? "#15803d" : "#92400e"};">${escapeHtml(a.text)}</li>`).join("")}
+            </ul>
+          </div>
+          <div class="mi-print-section">
+            <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:5px;">
+              Chapter 3: Design Requirements &amp; Engineering Governance Matrix
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:8.5pt;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="text-align:left;width:24%;">Evaluation Dimension</th>
+                  <th style="text-align:left;width:44%;">Engineering Threshold &amp; Baseline</th>
+                  <th style="text-align:left;width:32%;">System Audit Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Regulatory &amp; Contact Safety</strong></td>
+                  <td>${escapeHtml(scenarioLabel)}</td>
+                  <td>${hasFail ? "HARD GATE TRIGGERED (See Ch. 2)" : "Meets Baseline Scenario Gate"}</td>
+                </tr>
+                <tr>
+                  <td><strong>Test Standard Traceability</strong></td>
+                  <td>Explicit ISO / ASTM / JIS tagging; no blind 1:1 cross-standard conversion</td>
+                  <td>Standard Traceability Active</td>
+                </tr>
+                <tr>
+                  <td><strong>Data Integrity Governance</strong></td>
+                  <td>Strict isolation between verified TDS values and MISSING fields</td>
+                  <td>Verified: ${audit.verifiedCount} | MISSING: ${audit.missingCount}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        bottomPrintBlock.innerHTML = `
+          <div class="mi-print-section" style="border:1px solid #94a3b8;border-radius:6px;padding:9px 12px;background:#fffbeb;margin-top:14px;">
+            <div style="font-size:9pt;font-weight:700;color:#92400e;margin-bottom:5px;">
+              Chapter 6: Engineering Risk Assessment &amp; T1 Validation Action Plan
+            </div>
+            <ol style="margin:0 0 0 18px;padding:0;font-size:8.8pt;color:#1e293b;line-height:1.5;">
+              ${audit.validationActions.map((act) => `<li>${escapeHtml(act)}</li>`).join("")}
+            </ol>
+          </div>
+          <div class="mi-print-section" style="border:1px solid #cbd5e1;border-radius:6px;padding:9px 12px;">
+            <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:4px;">
+              Chapter 7: Official TDS Traceability &amp; Zero-Hallucination Audit Trail
+            </div>
+            <ol style="margin:0 0 6px 18px;padding:0;font-size:8.3pt;color:#334155;line-height:1.45;">
+              ${audit.sources.map((src) => `<li>${escapeHtml(src)}</li>`).join("")}
+            </ol>
+            <div style="font-size:8pt;color:#475569;border-top:1px dashed #cbd5e1;padding-top:5px;">
+              <strong>Engineering Disclaimer:</strong> Reported properties represent manufacturer TDS typical values. Mass production release requires lot-specific Certificate of Analysis (COA) verification and T1 molding validation.
+            </div>
+          </div>
+          <div class="mi-print-section">
+            <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:5px;">
+              Chapter 8: Cross-Functional Engineering Sign-off (ISO 9001 / IATF 16949)
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:8.5pt;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="width:33.3%;text-align:left;">R&amp;D Mechanical Engineer</th>
+                  <th style="width:33.3%;text-align:left;">Material / QA Lab Reviewer</th>
+                  <th style="width:33.3%;text-align:left;">Project Manager Approval</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="height:44px;vertical-align:bottom;color:#64748b;">Signature / Date:</td>
+                  <td style="height:44px;vertical-align:bottom;color:#64748b;">Signature / Date:</td>
+                  <td style="height:44px;vertical-align:bottom;color:#64748b;">Signature / Date:</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        topPrintBlock.innerHTML = `
+          <div class="mi-print-section" style="border-bottom:2px solid #0f172a;padding-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;">
+              <div>
+                <div style="font-size:8.5pt;font-weight:700;color:#2563eb;letter-spacing:0.5px;">CHAPTER 1 · DOCUMENT CONTROL HEADER</div>
+                <strong style="font-size:15pt;color:#0f172a;">Material Intelligence 工程選材評估報告</strong>
+                <div style="font-size:9.5pt;color:#1e293b;margin-top:5px;">
+                  <strong>專案名稱與應用零件：</strong>${escapeHtml(projName)}
+                </div>
+              </div>
+              <div style="text-align:right;font-size:8.5pt;color:#334155;line-height:1.5;">
+                <div><strong>文件編號：</strong>${escapeHtml(docId)}</div>
+                <div><strong>匯出日期：</strong>${escapeHtml(dateStr)}</div>
+                <div><strong>資料治理原則：</strong>零幻覺標記（MISSING 不推估）</div>
+              </div>
+            </div>
+          </div>
+          <div class="mi-print-section" style="border:1px solid #94a3b8;border-radius:6px;padding:9px 12px;background:#f8fafc;">
+            <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:5px;">
+              第二章：決策摘要與法規紅燈攔截（Executive Decision &amp; Compliance Hard Gate）
+            </div>
+            <ul style="margin:0 0 0 18px;padding:0;font-size:8.8pt;line-height:1.5;">
+              ${audit.complianceAlerts.map((a) => `<li style="color:${a.level === "FAIL" ? "#b91c1c" : a.level === "PASS" ? "#15803d" : "#92400e"};">${escapeHtml(a.text)}</li>`).join("")}
+            </ul>
+          </div>
+          <div class="mi-print-section">
+            <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:5px;">
+              第三章：設計需求門檻與工程檢核矩陣（Design Requirements &amp; Governance Matrix）
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:8.5pt;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="text-align:left;width:24%;">評估維度</th>
+                  <th style="text-align:left;width:44%;">工程門檻與比對基準</th>
+                  <th style="text-align:left;width:32%;">系統稽核狀態</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>法規與接觸安全</strong></td>
+                  <td>${escapeHtml(scenarioLabel)}</td>
+                  <td>${hasFail ? "已觸發不合規紅燈攔截（詳見第二章）" : "符合所選應用情境基本門檻"}</td>
+                </tr>
+                <tr>
+                  <td><strong>測試標準一致性</strong></td>
+                  <td>強制標示 ISO / ASTM / JIS 標準，跨標準數值不直接 1:1 換算</td>
+                  <td>已啟用測試標準溯源標記</td>
+                </tr>
+                <tr>
+                  <td><strong>資料完整度治理</strong></td>
+                  <td>原廠 TDS 實測值與 MISSING 缺漏欄位嚴格隔離，禁止 AI 推估補值</td>
+                  <td>實測確認 ${audit.verifiedCount} 項｜MISSING 缺漏 ${audit.missingCount} 項</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        bottomPrintBlock.innerHTML = `
+          <div class="mi-print-section" style="border:1px solid #94a3b8;border-radius:6px;padding:9px 12px;background:#fffbeb;margin-top:14px;">
+            <div style="font-size:9pt;font-weight:700;color:#92400e;margin-bottom:5px;">
+              第六章：工程風險與試模驗證行動清單（Risk Assessment &amp; Validation Plan）
+            </div>
+            <ol style="margin:0 0 0 18px;padding:0;font-size:8.8pt;color:#1e293b;line-height:1.5;">
+              ${audit.validationActions.map((act) => `<li>${escapeHtml(act)}</li>`).join("")}
+            </ol>
+          </div>
+          <div class="mi-print-section" style="border:1px solid #cbd5e1;border-radius:6px;padding:9px 12px;">
+            <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:4px;">
+              第七章：資料溯源與零幻覺稽核附錄（Traceability &amp; Audit Trail）
+            </div>
+            <ol style="margin:0 0 6px 18px;padding:0;font-size:8.3pt;color:#334155;line-height:1.45;">
+              ${audit.sources.map((src) => `<li>${escapeHtml(src)}</li>`).join("")}
+            </ol>
+            <div style="font-size:8pt;color:#475569;border-top:1px dashed #cbd5e1;padding-top:5px;">
+              <strong>工程免責聲明：</strong>本報告數值源自原廠公開技術規格書之典型值（Typical Values），正式量產前仍須以供應商逐批出廠檢驗報告（COA）與實際試模結果為準。
+            </div>
+          </div>
+          <div class="mi-print-section">
+            <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:5px;">
+              第八章：跨部門工程品質簽核確認（ISO 9001 / IATF 16949 Engineering Sign-off）
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:8.5pt;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="width:33.3%;text-align:left;">擬案研發工程師 (R&amp;D Engineer)</th>
+                  <th style="width:33.3%;text-align:left;">材料實驗室覆核 (Material / QA Lab)</th>
+                  <th style="width:33.3%;text-align:left;">專案負責人核准 (Project Manager)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="height:44px;vertical-align:bottom;color:#64748b;">簽章／日期：</td>
+                  <td style="height:44px;vertical-align:bottom;color:#64748b;">簽章／日期：</td>
+                  <td style="height:44px;vertical-align:bottom;color:#64748b;">簽章／日期：</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      window.print();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initEngineeringPdfReportV4);
+  } else {
+    initEngineeringPdfReportV4();
+  }
+})();

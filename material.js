@@ -939,3 +939,280 @@ function initSupplementModal() {
 
 initSupplementModal();
 loadMaterialDetails();
+
+
+;(() => {
+  function escapeHtml(unsafe) {
+    if (unsafe === null || unsafe === undefined) return "";
+    return String(unsafe)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  const PROPERTY_RULES = [
+    {
+      key: "density",
+      labelZh: "密度 (Density)",
+      labelEn: "Density",
+      keywords: ["density", "密度"],
+      pattern: /(?:density|密度)[^\d\n]{0,35}?(\d+(?:\.\d+)?)\s*(g\/cm³|g\/cm3|kg\/m³|kg\/m3)\b(?:[^\n]{0,40}?\b(ISO\s*\d+(?:-\d+)?|ASTM\s*[A-Z]\d+(?:-\d+)?)\b)?/i
+    },
+    {
+      key: "tensile_strength",
+      labelZh: "拉伸強度 (Tensile Strength)",
+      labelEn: "Tensile Strength",
+      keywords: ["tensile", "拉伸", "抗拉"],
+      pattern: /(?:tensile\s*(?:stress\s*at\s*yield|strength)|拉伸強度|抗拉強度)[^\d\n]{0,35}?(\d+(?:\.\d+)?)\s*(MPa|GPa)\b(?:[^\n]{0,40}?\b(ISO\s*\d+(?:-\d+)?|ASTM\s*[A-Z]\d+(?:-\d+)?)\b)?/i
+    },
+    {
+      key: "modulus",
+      labelZh: "彈性模數 (Tensile Modulus)",
+      labelEn: "Tensile Modulus",
+      keywords: ["modulus", "模數"],
+      pattern: /(?:(?:tensile|flexural)\s*modulus|彈性模數|彎曲模數)[^\d\n]{0,35}?(\d+(?:\.\d+)?)\s*(MPa|GPa)\b(?:[^\n]{0,40}?\b(ISO\s*\d+(?:-\d+)?|ASTM\s*[A-Z]\d+(?:-\d+)?)\b)?/i
+    },
+    {
+      key: "hdt",
+      labelZh: "熱變形溫度 (HDT)",
+      labelEn: "Heat Deflection Temp (HDT)",
+      keywords: ["hdt", "deflection", "熱變形"],
+      pattern: /(?:HDT|heat\s*deflection|熱變形溫度)[^\d\n]{0,35}?(\d+(?:\.\d+)?)\s*(°C|℃)\b(?:[^\n]{0,40}?\b(ISO\s*\d+(?:-\d+)?|ASTM\s*[A-Z]\d+(?:-\d+)?)\b)?/i
+    },
+    {
+      key: "melting_temperature",
+      labelZh: "熔點 (Melting Temperature)",
+      labelEn: "Melting Temperature",
+      keywords: ["melting", "熔點", "熔融溫度"],
+      pattern: /(?:melting\s*(?:temperature|point)|熔點|熔融溫度)[^\d\n]{0,35}?(\d+(?:\.\d+)?)\s*(°C|℃)\b(?:[^\n]{0,40}?\b(ISO\s*\d+(?:-\d+)?|ASTM\s*[A-Z]\d+(?:-\d+)?)\b)?/i
+    },
+    {
+      key: "mfr",
+      labelZh: "熔融指數 (MFR / MFI)",
+      labelEn: "Melt Flow Rate (MFR)",
+      keywords: ["melt", "mfr", "mfi", "熔融指數"],
+      pattern: /(?:melt\s*(?:mass-)?flow\s*rate|MFR|MFI|熔融指數)[^\d\n]{0,35}?(\d+(?:\.\d+)?)\s*(g\/10\s*min|cm3\/10\s*min)\b(?:[^\n]{0,40}?\b(ISO\s*\d+(?:-\d+)?|ASTM\s*[A-Z]\d+(?:-\d+)?)\b)?/i
+    },
+    {
+      key: "impact_strength",
+      labelZh: "衝擊強度 (Impact Strength)",
+      labelEn: "Impact Strength",
+      keywords: ["impact", "charpy", "izod", "衝擊"],
+      pattern: /(?:(?:charpy|izod)\s*(?:notched\s*)?impact(?:\s*strength)?|衝擊強度)[^\d\n]{0,35}?(\d+(?:\.\d+)?)\s*(kJ\/m²|kJ\/m2|J\/m)\b(?:[^\n]{0,40}?\b(ISO\s*\d+(?:-\d+)?|ASTM\s*[A-Z]\d+(?:-\d+)?)\b)?/i
+    }
+  ];
+
+  function parseMultiTdsSnippet(raw) {
+    const text = (raw || "").trim();
+    if (!text) return [];
+    const results = [];
+    PROPERTY_RULES.forEach((rule) => {
+      const m = text.match(rule.pattern);
+      if (m) {
+        let unit = m[2] || "";
+        if (unit === "℃") unit = "°C";
+        const std = m[3] ? m[3].replace(/\s+/g, " ").toUpperCase() : "";
+        results.push({
+          key: rule.key,
+          labelZh: rule.labelZh,
+          labelEn: rule.labelEn,
+          keywords: rule.keywords,
+          value: m[1],
+          unit,
+          standard: std,
+          isAstm: /^ASTM\b/i.test(std)
+        });
+      }
+    });
+    return results;
+  }
+
+  function injectTdsHelperBilingual() {
+    const forms = Array.from(document.querySelectorAll("form"));
+    forms.forEach((form) => {
+      if (form.dataset.tdsHelperBilingual === "1") return;
+      const inputs = Array.from(form.querySelectorAll("input, select"));
+      const propField = inputs.find((el) => /property|metric|field|key|項目|物性/i.test((el.name || "") + (el.id || "")));
+      const valInput = inputs.find((el) => /value|val|數值/i.test((el.name || "") + (el.id || "") + (el.placeholder || "")));
+      const unitInput = inputs.find((el) => /unit|單位/i.test((el.name || "") + (el.id || "") + (el.placeholder || "")));
+      const stdInput = inputs.find((el) => /standard|std|標準/i.test((el.name || "") + (el.id || "") + (el.placeholder || "")));
+      const urlInput = inputs.find((el) => /url|source|link|來源|網址/i.test((el.name || "") + (el.id || "") + (el.placeholder || "")));
+
+      if (!valInput || !stdInput) return;
+      form.dataset.tdsHelperBilingual = "1";
+
+      const getLang = () => (window.MI_I18N && window.MI_I18N.getLang()) || localStorage.getItem("mi_lang") || "zh";
+
+      const box = document.createElement("div");
+      box.style.cssText = "background:#f8fafc;border:1.5px dashed #2563eb;border-radius:10px;padding:12px 14px;margin-bottom:14px;";
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+          <strong class="tds-title" style="font-size:0.92rem;color:#1e3a8a;">TDS 規格文字智慧萃取小幫手 V2（支援中英雙語與多筆辨識）</strong>
+          <button type="button" class="tds-sample-multi-btn" style="font-size:0.78rem;background:#dbeafe;color:#1e40af;border:none;border-radius:6px;padding:4px 9px;font-weight:600;cursor:pointer;">載入多筆 TDS 綜合範例</button>
+        </div>
+        <textarea class="tds-raw-input" rows="3" placeholder="貼上原廠 PDF 規格段落（支援中文或英文），例如：&#10;Density: 0.905 g/cm³ (ISO 1183)&#10;Tensile modulus: 1550 MPa (ASTM D638)&#10;Melting temperature: 163 °C (ISO 11357-3)" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:6px;padding:7px 9px;font-size:0.84rem;margin-bottom:8px;line-height:1.45;"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span class="tds-parse-status" style="font-size:0.8rem;color:#475569;">自動拆解數值、單位與 ISO / ASTM 測試標準</span>
+          <button type="button" class="tds-apply-btn" style="background:#2563eb;color:#ffffff;border:none;border-radius:6px;padding:6px 14px;font-size:0.85rem;font-weight:600;cursor:pointer;">批次解析規格文字</button>
+        </div>
+        <div class="tds-cards-container" style="display:flex;flex-direction:column;gap:6px;margin-top:8px;"></div>
+        <div class="tds-astm-warning" style="display:none;margin-top:8px;padding:8px 10px;background:#fefce8;border:1px solid #eab308;border-left:4px solid #ca8a04;border-radius:6px;font-size:0.8rem;color:#854d0e;line-height:1.45;"></div>
+        <div class="tds-url-quickbar" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:0.78rem;color:#475569;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="tds-url-lbl">官方 TDS 來源快選：</span>
+          <button type="button" data-url="https://www.borealisgroup.com/storage/Polyolefins/Borcycle-XPF1011SY-90-TDS.pdf" style="background:#e2e8f0;color:#1e293b;border:none;border-radius:5px;padding:3px 8px;cursor:pointer;">Borealis Borcycle™ rPP</button>
+          <button type="button" data-url="https://www.envalior.com/en-us/products/arnite/a04-900.html" style="background:#e2e8f0;color:#1e293b;border:none;border-radius:5px;padding:3px 8px;cursor:pointer;">Envalior Arnite® PET</button>
+        </div>
+      `;
+
+      const textarea = box.querySelector(".tds-raw-input");
+      const statusEl = box.querySelector(".tds-parse-status");
+      const cardsEl = box.querySelector(".tds-cards-container");
+      const astmWarnEl = box.querySelector(".tds-astm-warning");
+      const urlQuickBar = box.querySelector(".tds-url-quickbar");
+
+      function syncBoxLang() {
+        const isEn = getLang() === "en";
+        box.querySelector(".tds-title").textContent = isEn
+          ? "TDS Smart Text Extractor V2 (Multi-Property & Cross-Standard Parser)"
+          : "TDS 規格文字智慧萃取小幫手 V2（支援中英雙語與多筆辨識）";
+        box.querySelector(".tds-sample-multi-btn").textContent = isEn
+          ? "Load Multi-Property Sample"
+          : "載入多筆 TDS 綜合範例";
+        box.querySelector(".tds-apply-btn").textContent = isEn
+          ? "Parse TDS Specifications"
+          : "批次解析規格文字";
+        box.querySelector(".tds-url-lbl").textContent = isEn
+          ? "Quick Official TDS URL:"
+          : "官方 TDS 來源快選：";
+        astmWarnEl.innerHTML = isEn
+          ? "<strong>Cross-Standard Engineering Alert:</strong> <strong>ASTM</strong> test standard detected. Specimen geometry and pull speed differ from the system <strong>ISO</strong> baseline; values are not 1:1 equivalent."
+          : "<strong>跨測試標準防呆警示：</strong>偵測到 <strong>ASTM</strong> 測試標準。由於 ASTM 與本系統主要基準 <strong>ISO</strong> 在試片幾何尺寸與拉伸速率上存在差異，數值不可直接 1:1 等價比較。";
+      }
+
+      syncBoxLang();
+      window.addEventListener("mi-lang-change", syncBoxLang);
+
+      const setFieldValue = (el, v) => {
+        if (!el || !v) return;
+        el.value = v;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+
+      const updateAstmWarning = (stdText) => {
+        const hasAstm = /\bASTM\b/i.test(stdText || stdInput.value || "");
+        astmWarnEl.style.display = hasAstm ? "block" : "none";
+      };
+
+      stdInput.addEventListener("input", () => updateAstmWarning(stdInput.value));
+
+      if (urlInput && urlQuickBar) {
+        urlQuickBar.style.display = "flex";
+        urlQuickBar.querySelectorAll("button[data-url]").forEach((uBtn) => {
+          uBtn.addEventListener("click", () => {
+            setFieldValue(urlInput, uBtn.getAttribute("data-url"));
+            statusEl.textContent = getLang() === "en" ? "Official TDS URL inserted." : "已帶入官方 TDS 溯源網址";
+            statusEl.style.color = "#15803d";
+          });
+        });
+      }
+
+      const applyItemToForm = (item) => {
+        if (propField && item.keywords && item.keywords.length > 0) {
+          if (propField.tagName === "SELECT") {
+            const opts = Array.from(propField.options);
+            const matchedOpt = opts.find((o) =>
+              item.keywords.some((kw) =>
+                (o.value + " " + o.textContent).toLowerCase().includes(kw.toLowerCase())
+              )
+            );
+            if (matchedOpt) setFieldValue(propField, matchedOpt.value);
+          } else {
+            setFieldValue(propField, item.key);
+          }
+        }
+        setFieldValue(valInput, item.value);
+        setFieldValue(unitInput, item.unit);
+        setFieldValue(stdInput, item.standard);
+        updateAstmWarning(item.standard);
+
+        const isEn = getLang() === "en";
+        const lbl = isEn ? item.labelEn : item.labelZh;
+        statusEl.textContent = isEn
+          ? `Applied "${lbl}": ${escapeHtml(item.value)} ${escapeHtml(item.unit)} (${item.standard || "No Standard"})`
+          : `已套用「${lbl}」：${escapeHtml(item.value)} ${escapeHtml(item.unit)}（${item.standard || "未附標準"}）`;
+        statusEl.style.color = "#15803d";
+      };
+
+      box.querySelector(".tds-sample-multi-btn").addEventListener("click", () => {
+        textarea.value = [
+          "Density: 0.905 g/cm³ (ISO 1183)",
+          "Tensile modulus: 1550 MPa (ASTM D638)",
+          "Melting temperature (DSC): 163 °C (ISO 11357-3)"
+        ].join("\n");
+        statusEl.textContent = getLang() === "en"
+          ? "Loaded 3 sample lines. Click 'Parse TDS Specifications'."
+          : "已載入 3 筆綜合範例，請點擊「批次解析規格文字」";
+        statusEl.style.color = "#1e3a8a";
+      });
+
+      box.querySelector(".tds-apply-btn").addEventListener("click", () => {
+        const isEn = getLang() === "en";
+        const items = parseMultiTdsSnippet(textarea.value);
+        cardsEl.innerHTML = "";
+
+        if (items.length === 0) {
+          statusEl.textContent = isEn
+            ? "Could not detect numeric values or ISO/ASTM standards."
+            : "未能辨識出物性數值或標準，請確認內文包含單位（MPa、°C、g/cm³）或 ISO/ASTM 編號。";
+          statusEl.style.color = "#b91c1c";
+          return;
+        }
+
+        statusEl.textContent = isEn
+          ? `Detected ${items.length} properties! Click a card to populate the form:`
+          : `共辨識出 ${items.length} 筆物性規格！點擊卡片即可帶入下方審核表單：`;
+        statusEl.style.color = "#15803d";
+
+        items.forEach((item) => {
+          const card = document.createElement("div");
+          card.style.cssText = `display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#ffffff;border:1px solid ${item.isAstm ? "#eab308" : "#cbd5e1"};border-radius:7px;font-size:0.82rem;`;
+          const badgeHtml = item.isAstm
+            ? `<span style="background:#fef08a;color:#854d0e;padding:1px 6px;border-radius:4px;font-weight:600;margin-left:6px;">${escapeHtml(isEn ? "ASTM Alert" : "ASTM 跨標準注意")}</span>`
+            : "";
+          card.innerHTML = `
+            <div>
+              <strong style="color:#0f172a;">${escapeHtml(isEn ? item.labelEn : item.labelZh)}</strong>:
+              <span style="color:#1d4ed8;font-weight:700;">${escapeHtml(item.value)} ${escapeHtml(item.unit)}</span>
+              <span style="color:#475569;">｜${escapeHtml(item.standard || (isEn ? "No Standard" : "未標註標準"))}</span>
+              ${badgeHtml}
+            </div>
+            <button type="button" style="background:#0f172a;color:#ffffff;border:none;border-radius:5px;padding:4px 10px;font-size:0.78rem;font-weight:600;cursor:pointer;white-space:nowrap;">${escapeHtml(isEn ? "Apply" : "套用此項")}</button>
+          `;
+          card.querySelector("button").addEventListener("click", () => applyItemToForm(item));
+          cardsEl.appendChild(card);
+        });
+
+        applyItemToForm(items[0]);
+        if (items.some((x) => x.isAstm)) {
+          astmWarnEl.style.display = "block";
+        }
+      });
+
+      form.insertBefore(box, form.firstChild);
+    });
+  }
+
+  const observer = new MutationObserver(() => injectTdsHelperBilingual());
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      injectTdsHelperBilingual();
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  } else {
+    injectTdsHelperBilingual();
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
