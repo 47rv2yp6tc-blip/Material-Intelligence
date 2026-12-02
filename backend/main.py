@@ -10,6 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 
 from .ai_recommender import recommend_materials
+from .ai_llm_matcher import router as ai_llm_router
 from .auth import get_api_auth_config, require_roles
 from .config import (
     BACKUP_DIR,
@@ -282,6 +283,7 @@ def create_app(
                 return FileResponse(target)
         raise HTTPException(status_code=404, detail="Not found")
 
+    application.include_router(ai_llm_router)
     return application
 
 
