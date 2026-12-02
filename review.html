@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Center — Material Intelligence</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="review.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">Material Intelligence</a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="index.html#materials">Materials</a>
+            <a href="analysis.html">Analysis</a>
+            <a href="sources.html">Data Sources</a>
+            <a href="review.html" class="active">Review Center</a>
+        </div>
+    </nav>
+
+    <main class="page-container">
+
+        <div class="page-header">
+            <h1>AI Data Review Center</h1>
+            <p class="page-subtitle">
+                Human-in-the-loop governance — all AI-generated data must be reviewed before entering the official database.
+            </p>
+        </div>
+
+        <!-- Status Tabs -->
+        <div class="tab-bar" role="tablist" aria-label="Review status filter">
+            <button class="tab active" role="tab" data-status="" aria-selected="true">All</button>
+            <button class="tab" role="tab" data-status="pending" aria-selected="false">
+                Pending <span id="badge-pending" class="tab-badge">—</span>
+            </button>
+            <button class="tab" role="tab" data-status="approved" aria-selected="false">Approved</button>
+            <button class="tab" role="tab" data-status="rejected" aria-selected="false">Rejected</button>
+        </div>
+
+        <!-- Queue List -->
+        <section class="queue-section">
+            <div id="queue-loading" class="loading-state" aria-live="polite">Loading review queue…</div>
+            <div id="queue-error" class="error-banner hidden" role="alert"></div>
+            <div id="queue-empty" class="empty-state hidden">No items match this filter.</div>
+            <div id="queue-list" class="queue-list" role="list" aria-label="Review queue items"></div>
+        </section>
+
+        <!-- Detail Panel (shown when an item is selected) -->
+        <section id="detail-panel" class="detail-panel hidden" aria-label="Proposal detail">
+            <div class="detail-header">
+                <div>
+                    <h2 id="detail-title">—</h2>
+                    <p id="detail-meta" class="detail-meta"></p>
+                </div>
+                <button class="btn-secondary btn-close-detail" id="btn-close-detail">✕ Close</button>
+            </div>
+
+            <div id="detail-error" class="error-banner hidden" role="alert"></div>
+            <div id="detail-success" class="success-banner hidden" role="status"></div>
+
+            <!-- Source Info -->
+            <div class="detail-section">
+                <h3>Source Information</h3>
+                <table id="detail-source-table" class="detail-table">
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Payload -->
+            <div class="detail-section">
+                <h3>Proposed Data</h3>
+                <div id="detail-ai-warning" class="ai-warning hidden">
+                    ⚠ AI Estimated — confidence level capped at D. Must not be treated as measured data.
+                </div>
+                <table id="detail-payload-table" class="detail-table">
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Decision Form (only for pending items) -->
+            <div id="decision-section" class="decision-section hidden">
+                <h3>Review Decision</h3>
+                <div class="decision-form">
+                    <div class="form-group">
+                        <label for="reviewer-name">Reviewer Name <span class="req">*</span></label>
+                        <input type="text" id="reviewer-name" placeholder="Your name (must be a human identifier)" maxlength="100">
+                        <span class="field-error" id="err-reviewer"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="review-notes">Review Notes</label>
+                        <textarea id="review-notes" rows="3"
+                            placeholder="Optional notes for approval; required for rejection." maxlength="1000"></textarea>
+                        <span class="field-error" id="err-notes"></span>
+                    </div>
+                    <div class="decision-actions">
+                        <button class="btn-approve" id="btn-approve">✓ Approve</button>
+                        <button class="btn-reject" id="btn-reject">✗ Reject</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Audit Logs -->
+        <section class="audit-section">
+            <div class="section-header">
+                <h2>Audit Logs</h2>
+                <div class="audit-controls">
+                    <select id="audit-action-filter" aria-label="Filter audit logs by action">
+                        <option value="">All Actions</option>
+                        <option value="REVIEW_SUBMITTED">REVIEW_SUBMITTED</option>
+                        <option value="REVIEW_APPROVED">REVIEW_APPROVED</option>
+                        <option value="REVIEW_REJECTED">REVIEW_REJECTED</option>
+                        <option value="SOURCE_CREATED">SOURCE_CREATED</option>
+                    </select>
+                    <button class="btn-secondary" id="btn-refresh-logs">Refresh</button>
+                </div>
+            </div>
+            <div id="audit-loading" class="loading-state hidden">Loading audit logs…</div>
+            <div id="audit-error" class="error-banner hidden" role="alert"></div>
+            <div id="audit-empty" class="empty-state hidden">No audit log entries found.</div>
+            <div class="audit-table-wrapper">
+                <table id="audit-table" class="audit-table">
+                    <thead>
+                        <tr>
+                            <th>Time (UTC)</th>
+                            <th>Action</th>
+                            <th>Entity</th>
+                            <th>ID</th>
+                            <th>Actor</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="review.js"></script>
+</body>
+
+</html>

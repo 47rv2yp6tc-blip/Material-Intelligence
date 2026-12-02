@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Intelligence - Engine Test</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #243247;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+        }
+
+        h1 {
+            color: #245b83;
+        }
+
+        .result {
+            background: #f1f5f9;
+            padding: 18px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .pass {
+            color: #16834a;
+            font-weight: bold;
+        }
+
+        .fail {
+            color: #c0392b;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Material Intelligence</h1>
+    <h2>Analysis Engine Test</h2>
+
+    <p>Testing material data validation and comparison.</p>
+
+    <div id="results"></div>
+</div>
+
+<script type="module">
+
+import {
+    validatePropertyRecord,
+    comparePropertyRecords,
+    assessReliability
+} from "./js/analysis-engine.js";
+
+const petData = {
+    value: 55,
+    unit: "MPa",
+    confidence_level: "A",
+    verification_status: "Source Confirmed",
+    source_ref: "PET_TDS",
+    test_method: "ASTM D638",
+    test_conditions: "23°C"
+};
+
+const rpETData = {
+    value: 48,
+    unit: "MPa",
+    confidence_level: "B",
+    verification_status: "Cross-checked",
+    source_ref: "rPET_RESEARCH",
+    test_method: "ASTM D638",
+    test_conditions: "23°C"
+};
+
+const missingData = {
+    unit: "MPa",
+    confidence_level: "B",
+    verification_status: "Unverified",
+    source_ref: "UNKNOWN"
+};
+
+const operatorLimitA = {
+    operator: "<=",
+    value: 0.02,
+    unit: "%",
+    confidence_level: "A",
+    verification_status: "Source Confirmed",
+    source_ref: "PET_TDS",
+    test_method: "Nan Ya Method",
+    test_conditions: "23°C"
+};
+
+const operatorLimitB = {
+    operator: "<=",
+    value: 0.05,
+    unit: "%",
+    confidence_level: "B",
+    verification_status: "Cross-checked",
+    source_ref: "rPET_TDS",
+    test_method: "Nan Ya Method",
+    test_conditions: "23°C"
+};
+
+const rangeDataA = {
+    min: 160,
+    max: 170,
+    unit: "°C",
+    data_status: "Recommended Processing Condition",
+    confidence_level: "A",
+    verification_status: "Source Confirmed",
+    source_ref: "PET_TDS"
+};
+
+const rangeDataB = {
+    min: 165,
+    max: 175,
+    unit: "°C",
+    data_status: "Recommended Processing Condition",
+    confidence_level: "B",
+    verification_status: "Cross-checked",
+    source_ref: "rPET_TDS"
+};
+
+const aiEstimatedData = {
+    value: 50,
+    unit: "MPa",
+    confidence_level: "D",
+    verification_status: "AI Estimated",
+    source_ref: "AI_MODEL",
+    test_method: "ASTM D638",
+    test_conditions: "23°C"
+};
+
+const results = document.getElementById("results");
+
+function showResult(title, data, passed) {
+    const section = document.createElement("section");
+    section.className = "result";
+
+    const heading = document.createElement("h3");
+    heading.textContent = title + " ";
+
+    if (typeof passed === "boolean") {
+        const badge = document.createElement("span");
+        badge.className = passed ? "pass" : "fail";
+        badge.textContent = passed ? "[PASS]" : "[FAIL]";
+        heading.appendChild(badge);
+    }
+
+    const output = document.createElement("pre");
+    output.textContent = JSON.stringify(data, null, 2);
+
+    section.appendChild(heading);
+    section.appendChild(output);
+
+    results.appendChild(section);
+}
+
+// Test 1: Validate PET data
+const t1 = validatePropertyRecord(petData);
+showResult("Test 1 - PET Data Validation", t1, t1.valid === true);
+
+// Test 2: Validate incomplete data
+const t2 = validatePropertyRecord(missingData);
+showResult("Test 2 - Missing Data Detection", t2, t2.valid === false);
+
+// Test 3: Compare PET and rPET
+const t3 = comparePropertyRecords(petData, rpETData);
+showResult(
+    "Test 3 - PET vs rPET Comparison",
+    t3,
+    t3.status === "comparable" && t3.canCalculateDifference === true && t3.difference === -7
+);
+
+// Test 4: Assess data reliability
+const t4 = assessReliability(petData);
+showResult("Test 4 - PET Reliability", t4, t4.level === "A");
+
+// Test 5: Operator upper limit comparison cannot calculate exact delta
+const t5 = comparePropertyRecords(operatorLimitA, operatorLimitB);
+showResult(
+    "Test 5 - Operator Limit Comparison",
+    t5,
+    t5.status === "partially_comparable" && t5.canCalculateDifference === false && t5.difference === null
+);
+
+// Test 6: Range & Recommended Processing Condition separation
+const t6 = comparePropertyRecords(rangeDataA, rangeDataB);
+showResult(
+    "Test 6 - Range & Recommended Processing Comparison",
+    t6,
+    t6.status === "partially_comparable" && t6.canCalculateDifference === false && t6.isRecommendedProcessing === true
+);
+
+// Test 7: AI Estimated value cannot be treated as measured comparison
+const t7 = comparePropertyRecords(petData, aiEstimatedData);
+showResult(
+    "Test 7 - AI Estimated Blocking",
+    t7,
+    t7.containsAiEstimate === true && t7.canCalculateDifference === false && t7.difference === null
+);
+
+// Test 8: Mixing Recommended Processing Condition and Measured Property is not comparable
+const t8 = comparePropertyRecords(petData, rangeDataA);
+showResult(
+    "Test 8 - Processing Guideline vs Measured Property Blocking",
+    t8,
+    t8.status === "not_comparable" && t8.canCalculateDifference === false
+);
+
+</script>
+
+</body>
+</html>

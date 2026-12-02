@@ -1,0 +1,160 @@
+{
+  "system": {
+    "name": "Material Intelligence",
+    "module": "AI Material Analysis Rules",
+    "version": "1.0.0",
+    "language": "en",
+    "purpose": "Establish reliable data handling and comparison rules for AI-assisted material engineering decisions."
+  },
+
+  "confidence_levels": {
+    "A": {
+      "name": "Verified",
+      "description": "Official manufacturer specifications or traceable quality documents.",
+      "priority": 1
+    },
+    "B": {
+      "name": "Reliable",
+      "description": "Peer-reviewed research, government databases, and recognized international standards.",
+      "priority": 2
+    },
+    "C": {
+      "name": "Reference",
+      "description": "Public technical information, industry reports, and secondary sources.",
+      "priority": 3
+    },
+    "D": {
+      "name": "Estimated",
+      "description": "AI predictions, model estimates, or indirectly calculated values.",
+      "priority": 4
+    }
+  },
+
+  "source_priority": {
+    "preferred_order": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "rules": [
+      "Prefer traceable primary sources over secondary sources.",
+      "Do not select data only because it has a higher confidence level.",
+      "Check material grade, test method, test conditions, and data date.",
+      "Do not treat AI-generated estimates as measured experimental data."
+    ]
+  },
+
+  "verification_status": {
+    "allowed_values": [
+      "Source Confirmed",
+      "Cross-checked",
+      "Experimentally Verified",
+      "Unverified",
+      "AI Estimated"
+    ],
+    "rules": [
+      "Source Confirmed means the original source has been identified and checked.",
+      "Cross-checked means the information has been compared with independent sources.",
+      "Experimentally Verified means the value has supporting experimental evidence.",
+      "Unverified means the value has not been sufficiently confirmed.",
+      "AI Estimated means the value is generated or predicted by an AI model."
+    ]
+  },
+
+  "data_requirements": {
+    "required_fields": [
+      "value",
+      "unit",
+      "confidence_level",
+      "verification_status",
+      "source_ref"
+    ],
+    "recommended_fields": [
+      "test_method",
+      "test_conditions",
+      "data_date",
+      "material_grade",
+      "notes"
+    ],
+    "rules": [
+      "Preserve original units and reported values.",
+      "Do not invent missing properties or experimental results.",
+      "Identify whether a value is measured, manufacturer-reported, calculated, or estimated.",
+      "Keep the original source traceable.",
+      "Do not interpret recommended processing conditions as measured material properties."
+    ]
+  },
+
+  "comparison_rules": {
+    "direct_comparison_requirements": [
+      "Same or demonstrably equivalent test method.",
+      "Same or sufficiently comparable test conditions.",
+      "Clearly identified material grade.",
+      "Compatible units.",
+      "Comparable specimen preparation and material state."
+    ],
+    "comparison_status": {
+      "comparable": "Conditions are sufficiently consistent for direct comparison.",
+      "partially_comparable": "Some differences exist and must be disclosed.",
+      "not_comparable": "Important differences prevent a reliable direct comparison."
+    },
+    "rules": [
+      "Do not directly compare values measured under incompatible conditions.",
+      "Explain differences in test methods and conditions.",
+      "Do not assume all grades of the same polymer have identical properties.",
+      "Separate measured differences from possible explanations.",
+      "State limitations when comparing virgin and recycled materials."
+    ]
+  },
+
+  "missing_data_rules": {
+    "behavior": "Report missing data explicitly.",
+    "prohibited_actions": [
+      "Inventing numerical values.",
+      "Silently filling missing properties.",
+      "Presenting assumptions as verified facts.",
+      "Treating missing data as zero."
+    ],
+    "display_message": "Data unavailable. Further verification is required."
+  },
+
+  "ai_estimation_rules": {
+    "confidence_level": "D",
+    "verification_status": "AI Estimated",
+    "requirements": [
+      "Clearly label all AI-generated estimates.",
+      "Explain the assumptions behind each estimate.",
+      "Provide the estimation method when available.",
+      "Do not mix estimates with experimentally measured values.",
+      "Do not use estimates as verified evidence."
+    ]
+  },
+
+  "analysis_output": {
+    "required_sections": [
+      "Material Identification",
+      "Data Sources",
+      "Engineering Property Comparison",
+      "Data Reliability Assessment",
+      "Comparison Limitations",
+      "Material Substitution Assessment"
+    ],
+    "requirements": [
+      "Identify the source of each important numerical value.",
+      "Display confidence levels.",
+      "Identify incompatible or missing data.",
+      "Distinguish facts from interpretations.",
+      "Explain the reasons behind material substitution recommendations.",
+      "State uncertainty and limitations."
+    ]
+  },
+
+  "safety_rules": [
+    "Never fabricate technical specifications.",
+    "Never present AI estimates as experimental results.",
+    "Never hide missing or conflicting data.",
+    "Never claim a material is suitable for an application without sufficient evidence.",
+    "Require human engineering review before final material selection."
+  ]
+}

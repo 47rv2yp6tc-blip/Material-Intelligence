@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Material Intelligence</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">Material Intelligence</a>
+        <div class="nav-links">
+            <a href="index.html" class="active">Home</a>
+            <a href="#materials">Materials</a>
+            <a href="analysis.html">Analysis</a>
+            <a href="sources.html">Data Sources</a>
+            <a href="review.html">Review Center</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+
+        <h1>
+            Understand Materials.<br>
+            Make Better Decisions.
+        </h1>
+
+        <p>
+            An AI-powered platform for material analysis,
+            comparison and sustainable material selection.
+        </p>
+
+        <div class="search-box">
+
+            <input
+                type="text"
+                id="materialSearch"
+                placeholder="Search materials..."
+                oninput="searchMaterials()"
+            >
+
+        </div>
+
+    </section>
+
+    <section class="section" id="materials">
+
+        <h2>Explore Materials</h2>
+
+        <div class="material-grid" id="materialGrid">
+            <p>Loading materials...</p>
+        </div>
+
+    </section>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>

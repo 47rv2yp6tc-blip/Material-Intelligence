@@ -1,0 +1,354 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f8fc;
+    color: #243247;
+}
+
+.navbar {
+    height: 70px;
+    padding: 0 8%;
+    background: white;
+    border-bottom: 1px solid #e5eaf1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    color: #245b83;
+    font-size: 21px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.nav-links {
+    display: flex;
+    gap: 28px;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: #607286;
+    font-size: 14px;
+}
+
+.nav-links a:hover {
+    color: #2876a8;
+}
+
+.nav-links a.active {
+    color: #2876a8;
+    font-weight: 700;
+}
+
+.container {
+    max-width: 1050px;
+    margin: 45px auto;
+    padding: 0 24px;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 30px;
+    color: #3976a8;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.material-header {
+    background: white;
+    padding: 42px;
+    border-radius: 16px;
+    border: 1px solid #e5eaf1;
+    margin-bottom: 28px;
+}
+
+.material-tag {
+    display: inline-block;
+    padding: 7px 13px;
+    background: #e8f3fb;
+    color: #3976a8;
+    border-radius: 20px;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.material-header h1 {
+    font-size: 38px;
+    color: #244f78;
+    margin-bottom: 10px;
+}
+
+.material-header h2 {
+    font-size: 19px;
+    font-weight: normal;
+    color: #52657a;
+    margin-bottom: 20px;
+}
+
+.material-header p {
+    color: #718096;
+    line-height: 1.8;
+}
+
+.info-section {
+    margin-bottom: 35px;
+}
+
+.info-section > h2 {
+    font-size: 21px;
+    margin-bottom: 18px;
+    color: #244f78;
+}
+
+.section-description {
+    color: #718096;
+    margin-bottom: 20px;
+    line-height: 1.7;
+}
+
+.info-grid,
+.property-grid,
+.grade-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.info-card,
+.property-card,
+.property-category {
+    background: white;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    padding: 23px;
+}
+
+.info-card span {
+    display: block;
+    font-size: 13px;
+    color: #8795a6;
+    margin-bottom: 10px;
+}
+
+.info-card strong {
+    font-size: 16px;
+    color: #344b63;
+}
+
+.property-category h3 {
+    font-size: 17px;
+    color: #315f88;
+    margin-bottom: 8px;
+}
+
+.category-subtitle {
+    color: #8795a6;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+.category-content {
+    color: #718096;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.grade-card {
+    text-align: left;
+    background: white;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    padding: 24px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.grade-card:hover {
+    border-color: #77a9d1;
+    transform: translateY(-2px);
+}
+
+.grade-card.active {
+    border: 2px solid #3976a8;
+    background: #f0f7fc;
+}
+
+.grade-card span {
+    font-size: 13px;
+    color: #718096;
+}
+
+.grade-card h3 {
+    margin: 12px 0;
+    color: #244f78;
+    font-size: 19px;
+}
+
+.grade-card p {
+    color: #718096;
+    font-size: 14px;
+}
+
+.grade-details {
+    background: white;
+    border: 1px solid #e5eaf1;
+    border-radius: 14px;
+    padding: 28px;
+    margin-top: 22px;
+    overflow-x: auto;
+}
+
+.grade-details h3 {
+    color: #244f78;
+    font-size: 22px;
+    margin-bottom: 15px;
+}
+
+.grade-details h4 {
+    color: #315f88;
+    margin: 25px 0 12px;
+}
+
+.grade-details p {
+    color: #718096;
+    margin-bottom: 12px;
+    line-height: 1.7;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 22px;
+    font-size: 14px;
+}
+
+.data-table th,
+.data-table td {
+    padding: 14px;
+    border-bottom: 1px solid #e5eaf1;
+    text-align: left;
+}
+
+.data-table th {
+    background: #f0f5fa;
+    color: #315f88;
+}
+
+.data-table td {
+    color: #52657a;
+}
+
+.grade-details a {
+    display: inline-block;
+    margin: 10px 0;
+    color: #3976a8;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.grade-details a:hover {
+    text-decoration: underline;
+}
+
+.data-limitation {
+    margin-top: 20px;
+    padding: 14px;
+    background: #f5f8fc;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+
+    .navbar {
+        padding: 0 20px;
+    }
+
+    .nav-links {
+        gap: 12px;
+    }
+
+    .info-grid,
+    .property-grid,
+    .grade-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .material-header {
+        padding: 28px;
+    }
+
+    .material-header h1 {
+        font-size: 30px;
+    }
+
+    .grade-details {
+        padding: 18px;
+    }
+
+    .data-table {
+        min-width: 650px;
+    }
+
+}
+/* Confidence Level */
+
+.confidence-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.confidence-a {
+    background: #e2f5e9;
+    color: #24834b;
+}
+
+.confidence-b {
+    background: #e4f0fc;
+    color: #286ca8;
+}
+
+.confidence-c {
+    background: #fff1dc;
+    color: #a66a18;
+}
+
+.confidence-d {
+    background: #edf0f3;
+    color: #667085;
+}
+
+.ai-estimated-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #fdecec;
+    color: #a63434;
+}
+
+.processing-notice {
+    font-size: 13px;
+    color: #52657a;
+    background: #f5f8fc;
+    border-left: 3px solid #3976a8;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+}
+
+.data-table td {
+    vertical-align: middle;
+}

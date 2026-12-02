@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Material Details | Material Intelligence</title>
+
+    <link rel="stylesheet" href="material.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">Material Intelligence</a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="index.html#materials" class="active">Materials</a>
+            <a href="analysis.html">Analysis</a>
+            <a href="sources.html">Data Sources</a>
+            <a href="review.html">Review Center</a>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <a href="index.html" class="back-link">
+            ← Back to Materials
+        </a>
+
+        <section class="material-header">
+
+            <div class="material-tag" id="materialType">Loading...</div>
+
+            <h1 id="materialId">Loading...</h1>
+
+            <h2 id="materialName"></h2>
+
+            <p id="materialDescription"></p>
+
+        </section>
+
+        <section class="info-section">
+
+            <h2>Basic Information</h2>
+
+            <div class="info-grid">
+
+                <div class="info-card">
+                    <span>Material ID</span>
+                    <strong id="infoId">-</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>Material Type</span>
+                    <strong id="infoType">-</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>Category</span>
+                    <strong id="infoCategory">-</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>Recycling Process</span>
+                    <strong id="infoProcess">-</strong>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="info-section">
+
+            <h2>Typical Material Data</h2>
+
+            <div id="typicalContainer" class="property-grid">
+                <p>No typical data available yet.</p>
+            </div>
+
+        </section>
+
+        <section class="info-section">
+
+            <h2>Grade-Specific Data</h2>
+
+            <p class="section-description">
+                Select a manufacturer and material grade to explore
+                its engineering specifications.
+            </p>
+
+            <div id="gradeContainer" class="grade-grid">
+                <p>No grade records available yet.</p>
+            </div>
+
+            <div id="gradeDetails" class="grade-details"></div>
+
+        </section>
+
+        <section class="info-section">
+
+            <h2>Engineering Properties</h2>
+
+            <div id="propertyContainer" class="property-grid">
+                <p>Loading engineering properties...</p>
+            </div>
+
+        </section>
+
+        <section class="info-section">
+
+            <h2>Data Quality</h2>
+
+            <div class="property-card">
+                <p id="dataStatus">-</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="material.js"></script>
+
+</body>
+
+</html>

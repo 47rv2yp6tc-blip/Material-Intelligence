@@ -1,0 +1,377 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f8fc;
+    color: #26374a;
+}
+
+.navbar {
+    height: 70px;
+    background: #ffffff;
+    border-bottom: 1px solid #e7edf4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8%;
+}
+
+.logo {
+    font-size: 21px;
+    font-weight: 700;
+    color: #245b83;
+    text-decoration: none;
+}
+
+.nav-links {
+    display: flex;
+    gap: 28px;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: #607286;
+    font-size: 14px;
+}
+
+.nav-links a:hover {
+    color: #2876a8;
+}
+
+.nav-links a.active {
+    color: #2876a8;
+    font-weight: 700;
+}
+
+.container {
+    max-width: 1150px;
+    margin: 45px auto;
+    padding: 0 25px;
+}
+
+.page-heading {
+    margin-bottom: 32px;
+}
+
+.page-heading h1 {
+    font-size: 32px;
+    margin-bottom: 12px;
+    color: #203d59;
+}
+
+.page-heading p {
+    color: #728195;
+    line-height: 1.7;
+}
+
+.section-card {
+    background: #ffffff;
+    border: 1px solid #e8eef5;
+    border-radius: 14px;
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 16px rgba(30, 70, 110, 0.035);
+}
+
+.section-title {
+    font-size: 19px;
+    margin-bottom: 8px;
+    color: #294d6b;
+}
+
+.section-description {
+    color: #8290a0;
+    font-size: 13px;
+    margin-bottom: 24px;
+}
+
+.material-selection {
+    display: grid;
+    grid-template-columns: 1fr 60px 1fr;
+    align-items: end;
+    gap: 20px;
+}
+
+.material-field label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.material-field select {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #dce5ef;
+    border-radius: 9px;
+    background: #fbfdff;
+    color: #34495e;
+    font-size: 15px;
+}
+
+.arrow {
+    text-align: center;
+    font-size: 25px;
+    color: #68a6cb;
+    padding-bottom: 10px;
+}
+
+.analyze-button {
+    margin-top: 25px;
+    padding: 13px 28px;
+    background: #347eaa;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.analyze-button:hover {
+    background: #28668d;
+}
+
+.status-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.status-card {
+    background: #f7faff;
+    border: 1px solid #e8eef5;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.status-label {
+    font-size: 13px;
+    color: #8290a0;
+    margin-bottom: 12px;
+}
+
+.status-value {
+    font-size: 21px;
+    font-weight: 700;
+    color: #347eaa;
+}
+
+.empty-state {
+    padding: 35px 20px;
+    text-align: center;
+    background: #f8fafc;
+    border: 1px dashed #d5e0eb;
+    border-radius: 10px;
+    color: #8290a0;
+    line-height: 1.8;
+}
+
+.empty-state:has(.table-wrapper),
+.empty-state:has(.reliability-card),
+.empty-state:has(.processing-reference-section) {
+    text-align: left;
+    background: #ffffff;
+    border: none;
+    padding: 0;
+    color: #26374a;
+}
+
+.comparison-heading {
+    font-weight: 700;
+    font-size: 16px;
+    color: #203d59;
+    margin-bottom: 14px;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.comparison-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 14px;
+    text-align: left;
+}
+
+.comparison-table th,
+.comparison-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #edf1f5;
+    vertical-align: top;
+}
+
+.comparison-table th {
+    background: #f4f8fc;
+    color: #294d6b;
+    border-bottom: 1px solid #dce5ef;
+    font-weight: 600;
+}
+
+.muted-cell,
+.muted-notice {
+    color: #8290a0;
+}
+
+.prop-value {
+    font-weight: 600;
+    color: #203d59;
+}
+
+.prop-meta {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #607286;
+}
+
+.prop-warning {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #b45309;
+}
+
+.method-cell {
+    font-size: 12px;
+    color: #52657a;
+    line-height: 1.6;
+}
+
+.badge,
+.status-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.badge-conf-a,
+.status-comparable {
+    background: #e2f5e9;
+    color: #24834b;
+}
+
+.badge-conf-b {
+    background: #e4f0fc;
+    color: #286ca8;
+}
+
+.badge-conf-c,
+.status-partially-comparable {
+    background: #fff1dc;
+    color: #a66a18;
+}
+
+.badge-conf-d,
+.status-missing {
+    background: #edf0f3;
+    color: #667085;
+}
+
+.badge-ai,
+.status-not-comparable {
+    background: #fdecec;
+    color: #a63434;
+}
+
+.status-delta {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f6d43;
+}
+
+.status-detail {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #52657a;
+    line-height: 1.5;
+}
+
+.issue-list {
+    margin-top: 6px;
+    padding-left: 16px;
+    font-size: 12px;
+    color: #7c5115;
+    line-height: 1.5;
+}
+
+.processing-reference-section {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid #e7edf4;
+}
+
+.processing-reference-section h3 {
+    font-size: 16px;
+    color: #294d6b;
+    margin-bottom: 6px;
+}
+
+.reliability-card {
+    background: #f8fbff;
+    border: 1px solid #e5edf6;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    line-height: 1.7;
+    color: #34495e;
+}
+
+.reliability-card h3 {
+    color: #245b83;
+    margin-bottom: 8px;
+}
+
+.reliability-card a {
+    display: inline-block;
+    margin: 6px 0;
+    color: #2876a8;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.reliability-card a:hover {
+    text-decoration: underline;
+}
+
+.footer {
+    text-align: center;
+    padding: 30px;
+    color: #9aa7b5;
+    font-size: 12px;
+}
+
+@media (max-width: 700px) {
+    .navbar {
+        padding: 0 20px;
+    }
+
+    .nav-links {
+        gap: 12px;
+    }
+
+    .material-selection {
+        grid-template-columns: 1fr;
+    }
+
+    .arrow {
+        padding: 0;
+    }
+
+    .status-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .page-heading h1 {
+        font-size: 26px;
+    }
+}

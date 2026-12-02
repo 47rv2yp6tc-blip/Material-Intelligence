@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Sources — Material Intelligence</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="sources.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">Material Intelligence</a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="index.html#materials">Materials</a>
+            <a href="analysis.html">Analysis</a>
+            <a href="sources.html" class="active">Data Sources</a>
+            <a href="review.html">Review Center</a>
+        </div>
+    </nav>
+
+    <main class="page-container">
+
+        <div class="page-header">
+            <h1>Data Sources</h1>
+            <p class="page-subtitle">Manage and track the traceable data sources used in this platform.</p>
+        </div>
+
+        <!-- Filter Bar -->
+        <section class="filter-bar" aria-label="Filter sources">
+            <div class="filter-group">
+                <label for="filter-confidence">Confidence</label>
+                <select id="filter-confidence">
+                    <option value="">All Levels</option>
+                    <option value="A">A — Highest</option>
+                    <option value="B">B — High</option>
+                    <option value="C">C — Medium</option>
+                    <option value="D">D — Low / AI</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filter-verification">Verification</label>
+                <select id="filter-verification">
+                    <option value="">All Statuses</option>
+                    <option value="Experimentally Verified">Experimentally Verified</option>
+                    <option value="Cross-checked">Cross-checked</option>
+                    <option value="Source Confirmed">Source Confirmed</option>
+                    <option value="Unverified">Unverified</option>
+                    <option value="AI Estimated">AI Estimated</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filter-search">Search</label>
+                <input type="text" id="filter-search" placeholder="Title or organisation…" autocomplete="off">
+            </div>
+            <button class="btn-secondary" id="btn-clear-filter">Clear</button>
+        </section>
+
+        <!-- Sources List -->
+        <section class="sources-section">
+            <div class="section-header">
+                <h2>Registered Sources <span id="sources-count" class="count-badge">—</span></h2>
+                <button class="btn-primary" id="btn-open-add-form">+ Add Source</button>
+            </div>
+
+            <div id="sources-loading" class="loading-state" aria-live="polite">Loading…</div>
+            <div id="sources-error" class="error-banner hidden" role="alert"></div>
+            <div id="sources-empty" class="empty-state hidden">No data sources match your filters.</div>
+
+            <div id="sources-grid" class="sources-grid" role="list" aria-label="Data sources list"></div>
+        </section>
+
+        <!-- Add Source Form (slide-down panel) -->
+        <section id="add-source-panel" class="add-panel hidden" aria-label="Add new data source">
+            <h2>Add New Data Source</h2>
+            <div id="form-success" class="success-banner hidden" role="status"></div>
+            <div id="form-error" class="error-banner hidden" role="alert"></div>
+
+            <form id="add-source-form" novalidate>
+                <div class="form-row">
+                    <div class="form-group required">
+                        <label for="f-title">Title</label>
+                        <input type="text" id="f-title" placeholder="e.g. Nan Ya PET Technical Datasheet" required maxlength="200">
+                        <span class="field-error" id="err-title"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="f-org">Publisher / Organisation</label>
+                        <input type="text" id="f-org" placeholder="e.g. Nan Ya Plastics Corp." maxlength="200">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="f-url">URL</label>
+                        <input type="url" id="f-url" placeholder="https://…" maxlength="500">
+                        <span class="field-error" id="err-url"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="f-revision-date">Revision Date</label>
+                        <input type="date" id="f-revision-date">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="f-source-type">Source Type</label>
+                        <select id="f-source-type">
+                            <option value="">— Select —</option>
+                            <option value="Manufacturer Datasheet">Manufacturer Datasheet</option>
+                            <option value="Academic Paper">Academic Paper</option>
+                            <option value="Industry Standard">Industry Standard</option>
+                            <option value="Government Report">Government Report</option>
+                            <option value="Internal Test">Internal Test</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group required">
+                        <label for="f-confidence">Confidence Level</label>
+                        <select id="f-confidence" required>
+                            <option value="">— Select —</option>
+                            <option value="A">A — Highest (Experimentally Verified)</option>
+                            <option value="B">B — High (Cross-checked)</option>
+                            <option value="C">C — Medium (Source Confirmed)</option>
+                            <option value="D">D — Low / AI Estimated</option>
+                        </select>
+                        <span class="field-error" id="err-confidence"></span>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="f-verification">Verification Status</label>
+                        <select id="f-verification">
+                            <option value="Source Confirmed">Source Confirmed</option>
+                            <option value="Cross-checked">Cross-checked</option>
+                            <option value="Experimentally Verified">Experimentally Verified</option>
+                            <option value="Unverified">Unverified</option>
+                            <option value="AI Estimated">AI Estimated</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="f-classification">Classification</label>
+                        <input type="text" id="f-classification" placeholder="e.g. Primary Source" maxlength="100">
+                    </div>
+                </div>
+
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label for="f-reliability-reason">Reliability Reason</label>
+                        <textarea id="f-reliability-reason" rows="2" placeholder="Why is this source reliable?" maxlength="500"></textarea>
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label for="f-data-limitation">Data Limitation</label>
+                        <textarea id="f-data-limitation" rows="2" placeholder="Known limitations or caveats…" maxlength="500"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary" id="btn-submit-source">Add Source</button>
+                    <button type="button" class="btn-secondary" id="btn-cancel-add">Cancel</button>
+                </div>
+            </form>
+        </section>
+
+    </main>
+
+    <script src="sources.js"></script>
+</body>
+
+</html>

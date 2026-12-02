@@ -1,0 +1,225 @@
+{
+  "materials": [
+    {
+      "id": "PET",
+      "name": "Polyethylene Terephthalate",
+      "type": "Virgin",
+      "category": "Polyester",
+      "recycling_process": null,
+      "description": "A thermoplastic polyester widely used in packaging and fibers.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [
+        {
+          "manufacturer": "Nan Ya Plastics Corporation",
+          "grade": "Tairilin 3842",
+          "application": "Bottle Grade PET Resin",
+          "data_type": "Manufacturer Technical Data Sheet",
+          "source": {
+            "title": "Tairilin Bottle Grade PET Resin - Type 3842",
+            "url": "https://www.nanya-polyester.com/uploads/images/product/pet-resin/02-Normally/3842-statement-EN.pdf",
+            "revision_date": "2021-04-22",
+            "source_type": "Official Manufacturer Document"
+          },
+          "source_reliability": {
+            "confidence_level": "A",
+            "classification": "Verified",
+            "reason": "Official manufacturer technical data sheet."
+          },
+          "verification_status": "Source Confirmed",
+          "data_limitation": "Published specifications are for reference. Actual delivered material quality must be confirmed using its COA.",
+          "properties": {
+            "mechanical": {},
+            "thermal": {
+              "melting_temperature": {
+                "value": 244,
+                "tolerance": 3,
+                "unit": "°C",
+                "test_method": "ASTM D3418",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": null
+              }
+            },
+            "physical": {
+              "bulk_density": {
+                "value": 0.89,
+                "tolerance": 0.05,
+                "unit": "g/cm3",
+                "test_method": "JIS K-5101",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": null,
+                "note": "Bulk density of PET pellets, not polymer density."
+              },
+              "ash_content": {
+                "operator": "<=",
+                "value": 0.02,
+                "unit": "%",
+                "test_method": "Nan Ya Method",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": null
+              },
+              "moisture_content": {
+                "operator": "<=",
+                "value": 0.30,
+                "unit": "%",
+                "test_method": "Nan Ya Method",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": null
+              },
+              "acetaldehyde": {
+                "operator": "<=",
+                "value": 1.0,
+                "unit": "ppm",
+                "test_method": "Gas Chromatography",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": null
+              },
+              "carboxylic_end_group": {
+                "value": 30,
+                "tolerance": 10,
+                "unit": "10^-6 eq/g",
+                "test_method": "Titration Method",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": null
+              }
+            },
+            "processing": {
+              "intrinsic_viscosity": {
+                "value": 0.840,
+                "tolerance": 0.02,
+                "unit": "dL/g",
+                "test_method": "ASTM D4603",
+                "data_status": "Manufacturer Published",
+                "confidence_level": "A",
+                "verification_status": "Source Confirmed",
+                "source_ref": "grade_source",
+                "test_conditions": null
+              }
+            },
+            "sustainability": {}
+          },
+          "recommended_processing_conditions": {
+            "drying_temperature": {
+              "min": 160,
+              "max": 170,
+              "unit": "°C",
+              "data_status": "Recommended Processing Condition",
+              "confidence_level": "A",
+              "verification_status": "Source Confirmed",
+              "source_ref": "grade_source",
+              "test_conditions": null
+            },
+            "drying_residence_time": {
+              "min": 5,
+              "max": 7,
+              "unit": "hours",
+              "data_status": "Recommended Processing Condition",
+              "confidence_level": "A",
+              "verification_status": "Source Confirmed",
+              "source_ref": "grade_source",
+              "test_conditions": null
+            },
+            "drying_dew_point": {
+              "value": -40,
+              "unit": "°C",
+              "data_status": "Recommended Processing Condition",
+              "confidence_level": "A",
+              "verification_status": "Source Confirmed",
+              "source_ref": "grade_source",
+              "test_conditions": null
+            },
+            "molding_temperature": {
+              "min": 275,
+              "max": 290,
+              "unit": "°C",
+              "data_status": "Recommended Processing Condition",
+              "confidence_level": "A",
+              "verification_status": "Source Confirmed",
+              "source_ref": "grade_source",
+              "test_conditions": null
+            }
+          }
+        }
+      ],
+      "data_status": "Manufacturer grade-specific data added"
+    },
+    {
+      "id": "rPET",
+      "name": "Recycled Polyethylene Terephthalate",
+      "type": "Recycled",
+      "category": "Polyester",
+      "recycling_process": "To be verified",
+      "description": "Recycled PET obtained from recovered PET materials.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [],
+      "data_status": "Basic information only"
+    },
+    {
+      "id": "PP",
+      "name": "Polypropylene",
+      "type": "Virgin",
+      "category": "Polyolefin",
+      "recycling_process": null,
+      "description": "A thermoplastic polymer used in packaging and industrial applications.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [],
+      "data_status": "Basic information only"
+    },
+    {
+      "id": "rPP",
+      "name": "Recycled Polypropylene",
+      "type": "Recycled",
+      "category": "Polyolefin",
+      "recycling_process": "To be verified",
+      "description": "Recycled PP obtained from recovered polypropylene materials.",
+      "properties": {
+        "mechanical": {},
+        "thermal": {},
+        "physical": {},
+        "processing": {},
+        "sustainability": {}
+      },
+      "typical_data": {},
+      "grade_records": [],
+      "data_status": "Basic information only"
+    }
+  ]
+}

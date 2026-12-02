@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Intelligence | Analysis Center</title>
+    <link rel="stylesheet" href="analysis.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">Material Intelligence</a>
+
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="index.html#materials">Materials</a>
+            <a href="analysis.html" class="active">Analysis</a>
+            <a href="sources.html">Data Sources</a>
+            <a href="review.html">Review Center</a>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <header class="page-heading">
+            <h1>AI Material Analysis Center</h1>
+            <p>
+                Compare engineering properties, evaluate data reliability,
+                and explore material substitution possibilities.
+            </p>
+        </header>
+
+        <!-- Material Selection -->
+
+        <section class="section-card">
+
+            <h2 class="section-title">Material Selection</h2>
+
+            <p class="section-description">
+                Select two materials for engineering comparison.
+            </p>
+
+            <div class="material-selection">
+
+                <div class="material-field">
+                    <label for="materialA">Original Material</label>
+
+                    <select id="materialA">
+                        <option value="">Select material</option>
+                        <option value="PET">PET</option>
+                        <option value="rPET">rPET</option>
+                        <option value="PP">PP</option>
+                        <option value="rPP">rPP</option>
+                    </select>
+                </div>
+
+                <div class="arrow">→</div>
+
+                <div class="material-field">
+                    <label for="materialB">Replacement Material</label>
+
+                    <select id="materialB">
+                        <option value="">Select material</option>
+                        <option value="PET">PET</option>
+                        <option value="rPET">rPET</option>
+                        <option value="PP">PP</option>
+                        <option value="rPP">rPP</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button class="analyze-button" id="analyzeButton">
+                Analyze Materials
+            </button>
+
+        </section>
+
+        <!-- Analysis Overview -->
+
+        <section class="section-card">
+
+            <h2 class="section-title">Analysis Overview</h2>
+
+            <p class="section-description">
+                Summary of the material comparison process.
+            </p>
+
+            <div class="status-grid">
+
+                <div class="status-card">
+                    <div class="status-label">Selected Materials</div>
+                    <div class="status-value" id="selectedCount">0 / 2</div>
+                </div>
+
+                <div class="status-card">
+                    <div class="status-label">Available Properties</div>
+                    <div class="status-value" id="propertyCount">--</div>
+                </div>
+
+                <div class="status-card">
+                    <div class="status-label">Data Reliability</div>
+                    <div class="status-value" id="reliabilityStatus">Pending</div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Comparison Results -->
+
+        <section class="section-card">
+
+            <h2 class="section-title">Engineering Property Comparison</h2>
+
+            <p class="section-description">
+                Compare mechanical, thermal, physical and processing properties.
+            </p>
+
+            <div class="empty-state" id="comparisonResult">
+                Select two materials and click Analyze Materials
+                to begin the comparison.
+            </div>
+
+        </section>
+
+        <!-- Reliability -->
+
+        <section class="section-card">
+
+            <h2 class="section-title">Data Reliability Assessment</h2>
+
+            <p class="section-description">
+                Evaluate source quality, verification status and data limitations.
+            </p>
+
+            <div class="empty-state" id="reliabilityResult">
+                Data reliability information will appear here.
+            </div>
+
+        </section>
+
+        <!-- AI Recommendation -->
+
+        <section class="section-card">
+
+            <h2 class="section-title">Material Substitution Assessment</h2>
+
+            <p class="section-description">
+                Engineering decision support based on available material data.
+            </p>
+
+            <div class="empty-state">
+                AI-assisted substitution analysis will be introduced
+                in a later development stage.
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        Material Intelligence | Engineering Decision Support Platform
+    </footer>
+<script type="module" src="analysis.js"></script>
+</body>
+</html>

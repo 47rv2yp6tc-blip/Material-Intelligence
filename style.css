@@ -1,0 +1,146 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f7f9fc;
+    color: #243247;
+}
+
+nav,
+.navbar {
+    height: 70px;
+    background-color: white;
+    padding: 0 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e8edf3;
+}
+
+.logo {
+    font-size: 21px;
+    font-weight: bold;
+    color: #245b83;
+    text-decoration: none;
+}
+
+.nav-links {
+    display: flex;
+    gap: 28px;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: #607286;
+    font-size: 14px;
+}
+
+.nav-links a:hover {
+    color: #2876a8;
+}
+
+.nav-links a.active {
+    color: #2876a8;
+    font-weight: 700;
+}
+
+.hero {
+    padding: 90px 8%;
+    text-align: center;
+}
+
+.hero h1 {
+    font-size: 46px;
+    margin-bottom: 20px;
+}
+
+.hero p {
+    color: #718096;
+    font-size: 17px;
+    line-height: 1.8;
+}
+
+.search-box {
+    margin: 35px auto;
+    max-width: 600px;
+}
+
+.search-box input {
+    width: 100%;
+    padding: 17px;
+    border: 1px solid #dce4ec;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+.section {
+    padding: 40px 8%;
+}
+
+.section h2 {
+    margin-bottom: 25px;
+}
+
+.material-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.material-card {
+    display: block;
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    border: 1px solid #e8edf3;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.material-card:hover,
+.material-card:focus-visible {
+    border-color: #77a9d1;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(36, 107, 142, 0.08);
+    outline: none;
+}
+
+.material-card h3 {
+    color: #246b8e;
+    margin-bottom: 12px;
+}
+
+.material-card p {
+    color: #718096;
+    line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        padding: 0 20px;
+    }
+
+    .nav-links {
+        gap: 14px;
+    }
+
+    .material-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .hero h1 {
+        font-size: 32px;
+    }
+}
+
+@media (max-width: 480px) {
+    .material-grid {
+        grid-template-columns: 1fr;
+    }
+}
