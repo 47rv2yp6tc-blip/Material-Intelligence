@@ -25,7 +25,7 @@ DATA_PATH = SEED_MATERIALS_PATH if SEED_MATERIALS_PATH.exists() else (
 )
 API_BASE = "https" + "://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODELS = [
-    "gemini-3.6-flash",
+    "gemini-3.8-flash",
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
 ]
@@ -181,7 +181,7 @@ def _http_sync(
     url: str,
     api_key: str,
     body: dict[str, Any] | None = None,
-    timeout: float = 16.0,
+    timeout: float = 15.0,
 ) -> tuple[int, str]:
     headers = {"x-goog-api-key": api_key}
     data_bytes = None
@@ -203,7 +203,7 @@ def _http_sync(
         return e.code, e.read().decode("utf-8", errors="replace")
 
 
-def _discover_flash_models(api_key: str, timeout: float = 6.0) -> list[str]:
+def _discover_flash_models(api_key: str, timeout: float = 5.0) -> list[str]:
     status, text = _http_sync(f"{API_BASE}/models", api_key, body=None, timeout=timeout)
     if status != 200:
         return []
@@ -218,6 +218,7 @@ def _discover_flash_models(api_key: str, timeout: float = 6.0) -> list[str]:
             skip in lower for skip in ("image", "audio", "tts", "live", "embedding")
         ):
             found.append(short)
+    found.sort(reverse=True)
     return found
 
 
@@ -268,17 +269,16 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         if candidate and candidate not in model_candidates:
             model_candidates.append(candidate)
 
-    # 預留充足緩衝給 Vercel maxDuration=60，絕不讓上游模型重試卡死觸發 504 Timeout
     deadline = time.monotonic() + 45.0
     tried: set[str] = set()
-    last_error = "Unknown LLM error"
+    errors_summary: list[str] = []
     discovered_added = False
 
     idx = 0
     while idx < len(model_candidates):
         remaining = deadline - time.monotonic()
-        if remaining < 4.0:
-            last_error = f"Total time budget reached ({last_error})"
+        if remaining < 3.5:
+            errors_summary.append("time-budget-reached")
             break
 
         model_id = model_candidates[idx]
@@ -301,19 +301,25 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         }
 
         try:
-            call_timeout = min(18.0, remaining)
+            call_timeout = min(15.0, remaining)
             status_code, resp_text = await asyncio.to_thread(_http_sync, url, api_key, body, call_timeout)
 
-            if status_code == 400 and "thinking" in resp_text.lower():
-                remaining_retry = deadline - time.monotonic()
-                if remaining_retry >= 4.0:
-                    del gen_cfg["thinkingConfig"]
-                    status_code, resp_text = await asyncio.to_thread(
-                        _http_sync, url, api_key, body, min(18.0, remaining_retry)
-                    )
+            # 遇到 503 暫時高負載或 429 速率限制時，短暫等待 0.8 秒立即重試一次
+            if status_code in (429, 503) and (deadline - time.monotonic()) > 5.0:
+                await asyncio.sleep(0.8)
+                status_code, resp_text = await asyncio.to_thread(
+                    _http_sync, url, api_key, body, min(15.0, deadline - time.monotonic())
+                )
+
+            # 若模型不支援 thinkingConfig 參數，移除後立即重試
+            if status_code == 400 and "thinking" in resp_text.lower() and (deadline - time.monotonic()) > 4.0:
+                del gen_cfg["thinkingConfig"]
+                status_code, resp_text = await asyncio.to_thread(
+                    _http_sync, url, api_key, body, min(15.0, deadline - time.monotonic())
+                )
 
             if status_code != 200:
-                last_error = f"{model_id} HTTP {status_code}: {resp_text[:160]}"
+                errors_summary.append(f"{model_id} HTTP {status_code}")
                 if not discovered_added and (deadline - time.monotonic()) > 8.0:
                     discovered_added = True
                     for d_model in await asyncio.to_thread(_discover_flash_models, api_key, 5.0):
@@ -334,11 +340,12 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
                     "model": model_id,
                     **validated,
                 }
-            last_error = f"{model_id} returned empty validated recommendations"
+            errors_summary.append(f"{model_id} empty-recommendations")
         except Exception as exc:
-            last_error = f"{model_id} error: {exc}"
+            errors_summary.append(f"{model_id} {type(exc).__name__}")
 
+    detail = " / ".join(errors_summary) if errors_summary else "upstream unavailable"
     return {
         "engine": "fallback",
-        "reason": f"AI 模型暫時無法回應（{last_error}），已自動切換為本地真實 TDS 引擎。",
+        "reason": f"AI 模型暫時高負載（{detail}），已自動切換為本地真實 TDS 引擎。",
     }
