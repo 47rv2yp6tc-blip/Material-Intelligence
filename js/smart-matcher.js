@@ -328,7 +328,12 @@
       resultBox.style.display = "block";
     }
 
+    let isSubmitting = false;
+
     async function runSearch() {
+      if (isSubmitting) {
+        return;
+      }
       const q = input.value.trim();
       if (!q) {
         resultBox.style.display = "none";
@@ -336,6 +341,7 @@
         return;
       }
 
+      isSubmitting = true;
       runBtn.disabled = true;
       runBtn.textContent = "AI 深度分析中...";
       statusLine.style.display = "block";
@@ -364,6 +370,7 @@
       } catch (_) {
         statusLine.textContent = "無法連線至 /api/ai-match，已自動切換本地真實 TDS 引擎。";
       } finally {
+        isSubmitting = false;
         runBtn.disabled = false;
         runBtn.textContent = "AI 深度選材分析";
       }

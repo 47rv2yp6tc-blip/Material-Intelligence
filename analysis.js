@@ -908,12 +908,23 @@ const CHART_METRICS = [
     }
 ];
 
+function normalizeChartUnitScale(rawVal, prop) {
+    if (rawVal === null || !Number.isFinite(rawVal)) {
+        return null;
+    }
+    const u = String(prop?.unit || "").trim().toLowerCase();
+    if (u === "kg/m³" || u === "kg/m3") {
+        return Number((rawVal / 1000).toFixed(4));
+    }
+    return rawVal;
+}
+
 function extractNumericForChart(prop) {
     if (!prop || typeof prop !== "object") {
         return null;
     }
     if (typeof prop.value === "number" && Number.isFinite(prop.value)) {
-        return prop.value;
+        return normalizeChartUnitScale(prop.value, prop);
     }
     if (typeof prop.min === "number" && typeof prop.max === "number") {
         return (prop.min + prop.max) / 2;
