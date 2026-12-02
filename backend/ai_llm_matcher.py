@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
+import ssl
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
-import httpx
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
@@ -16,9 +19,9 @@ router = APIRouter(tags=["ai-match"])
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "materials.json"
 DEFAULT_MODELS = [
-    "gemini-4-hydrogen",
-    "gemini-4-carbon",
-    "gemini-2.5-flash",
+    "gemini-3.8-flash",
+    "gemini-3.8-flash-lite",
+    "gemini-3.5-flash",
 ]
 
 
@@ -77,7 +80,7 @@ def _build_tds_context(materials: list[dict[str, Any]]) -> str:
             props_summary: list[str] = []
             props = gr.get("properties") or {}
             if isinstance(props, dict):
-                for cat, sub in props.items():
+                for sub in props.values():
                     if isinstance(sub, dict):
                         for pk, pv in sub.items():
                             formatted = _format_prop(pv)
@@ -133,7 +136,6 @@ def _enforce_zero_hallucination_guardrails(
         score = int(item.get("score") or 0)
         rationale = str(item.get("rationale") or "")
 
-        # Hard compliance guardrail: never allow non-food-grade rPP for food contact
         if is_food_query and canonical_id.upper() == "RPP":
             status = "blocked"
             score = 0
@@ -168,6 +170,49 @@ def _enforce_zero_hallucination_guardrails(
         "red_flags": red_flags,
         "recommendations": safe_recs,
     }
+
+
+def _discover_gemini_models(api_key: str) -> list[str]:
+    url = "https" + "://generativelanguage.googleapis.com/v1beta/models"
+    req = urllib.request.Request(url, headers={"x-goog-api-key": api_key}, method="GET")
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        urllib.request.HTTPSHandler(context=ssl.create_default_context()),
+    )
+    try:
+        with opener.open(req, timeout=15.0) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        found = []
+        for m in data.get("models") or []:
+            name = str(m.get("name") or "").replace("models/", "")
+            methods = m.get("supportedGenerationMethods") or []
+            if "generateContent" in methods and "gemini" in name.lower() and "embedding" not in name.lower():
+                found.append(name)
+        found.sort(key=lambda x: (0 if "flash" in x else 1, x))
+        return found[:4]
+    except Exception:
+        return []
+
+
+def _call_gemini_sync(url: str, api_key: str, body: dict[str, Any]) -> tuple[int, str]:
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "x-goog-api-key": api_key,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        urllib.request.HTTPSHandler(context=ssl.create_default_context()),
+    )
+    try:
+        with opener.open(req, timeout=28.0) as resp:
+            return resp.status, resp.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", errors="replace")
 
 
 @router.get("/api/ai-match/status")
@@ -231,46 +276,50 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
     ]
 
     last_error = "Unknown LLM error"
-    async with httpx.AsyncClient(timeout=28.0) as client:
-        for model_id in model_candidates:
-            url = f"[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/){model_id}:generateContent"
-            body = {
-                "system_instruction": {"parts": [{"text": system_instruction}]},
-                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-                "generationConfig": {
-                    "temperature": 0.15,
-                    "responseMimeType": "application/json",
-                },
-            }
-            try:
-                resp = await client.post(
-                    url,
-                    headers={
-                        "x-goog-api-key": api_key,
-                        "Content-Type": "application/json",
-                    },
-                    json=body,
-                )
-                if resp.status_code != 200:
-                    last_error = f"{model_id} HTTP {resp.status_code}: {resp.text[:180]}"
-                    continue
+    tried = set()
+    idx = 0
+    while idx < len(model_candidates):
+        model_id = model_candidates[idx]
+        idx += 1
+        if model_id in tried:
+            continue
+        tried.add(model_id)
+        url = "https" + "://generativelanguage.googleapis.com/v1beta/models/" + model_id + ":generateContent"
+        body = {
+            "system_instruction": {"parts": [{"text": system_instruction}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": {
+                "temperature": 0.15,
+                "responseMimeType": "application/json",
+            },
+        }
+        try:
+            status_code, resp_text = await asyncio.to_thread(_call_gemini_sync, url, api_key, body)
+            if status_code != 200:
+                last_error = f"{model_id} HTTP {status_code}: {resp_text[:180]}"
+                if status_code == 404 and len(tried) == 1:
+                    discovered = await asyncio.to_thread(_discover_gemini_models, api_key)
+                    for d in discovered:
+                        if d not in model_candidates:
+                            model_candidates.append(d)
+                continue
 
-                data = resp.json()
-                candidates = data.get("candidates") or []
-                parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
-                raw_text = "".join(str(p.get("text") or "") for p in parts)
-                parsed = _extract_json_payload(raw_text)
-                validated = _enforce_zero_hallucination_guardrails(query, parsed, materials)
+            data = json.loads(resp_text)
+            candidates = data.get("candidates") or []
+            parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
+            raw_text = "".join(str(p.get("text") or "") for p in parts)
+            parsed = _extract_json_payload(raw_text)
+            validated = _enforce_zero_hallucination_guardrails(query, parsed, materials)
 
-                if validated["recommendations"]:
-                    return {
-                        "engine": "gemini-llm",
-                        "model": model_id,
-                        **validated,
-                    }
-                last_error = f"{model_id} returned empty validated recommendations"
-            except Exception as exc:
-                last_error = f"{model_id} error: {exc}"
+            if validated["recommendations"]:
+                return {
+                    "engine": "gemini-llm",
+                    "model": model_id,
+                    **validated,
+                }
+            last_error = f"{model_id} returned empty validated recommendations"
+        except Exception as exc:
+            last_error = f"{model_id} error: {exc}"
 
     return {
         "engine": "fallback",
