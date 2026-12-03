@@ -168,11 +168,48 @@ async function loadSources() {
 }
 
 async function submitSource(payload) {
+    const role = window.MaterialDemoRole ? window.MaterialDemoRole.getRole() : '';
     const token = window.MaterialDemoRole ? window.MaterialDemoRole.getToken() : '';
     if (!token) {
         throw new Error('尚未解鎖寫入權限 — 請先點擊右上角「🔒 工程師」（密碼 eng2026）或「🔒 審核員」後再送出。');
     }
     const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+
+    // 工程師 (submitter) 必須先送入審核佇列，經審核員核准後才寫入正式資料來源庫
+    if (role !== 'reviewer') {
+        const verification = payload.verification_status === 'AI Estimated'
+            ? 'Source Confirmed'
+            : (payload.verification_status || 'Source Confirmed');
+        const reviewPayload = {
+            submission_type: 'data_source',
+            target_material_id: null,
+            target_grade_record_id: null,
+            proposed_payload: payload,
+            source_info: {
+                title: payload.title,
+                url: payload.url || null,
+                notes: [payload.manufacturer_or_org, payload.source_type].filter(Boolean).join(' · ') || null,
+            },
+            submitted_by: 'engineer_ui',
+            is_ai_generated: false,
+            confidence_level: payload.confidence_level,
+            verification_status: verification,
+        };
+        const res = await fetch('/api/review-queue', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(reviewPayload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401 || res.status === 403) {
+            throw new Error('權限驗證未通過（401/403）— 請先於右上角切換為「🔒 工程師」並完成密碼驗證。');
+        }
+        if (!res.ok) {
+            throw new Error(data.detail || `Server error ${res.status}`);
+        }
+        return { queued: true, item: data };
+    }
+
     const res = await fetch('/api/sources', {
         method: 'POST',
         headers,
@@ -180,12 +217,12 @@ async function submitSource(payload) {
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 || res.status === 403) {
-        throw new Error('權限驗證未通過（401/403）— 請先於右上角切換為「🔒 工程師」或「🔒 審核員」並完成密碼驗證。');
+        throw new Error('權限驗證未通過（401/403）— 請先於右上角切換為「🔒 審核員」並完成密碼驗證。');
     }
     if (!res.ok) {
         throw new Error(data.detail || `Server error ${res.status}`);
     }
-    return data;
+    return { queued: false, source: data };
 }
 
 // ── Form Logic ───────────────────────────────────────────────
@@ -299,13 +336,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const payload = buildPayload();
-            await submitSource(payload);
+            const result = await submitSource(payload);
 
-            $('form-success').textContent = `✓ Source "${payload.title}" added successfully.`;
-            $('form-success').classList.remove('hidden');
+            const okBox = $('form-success');
+            okBox.replaceChildren();
+            if (result.queued) {
+                okBox.appendChild(document.createTextNode(
+                    `✓ 已送交審核提案 #${result.item.id}（${payload.title}），狀態為「待審核 (pending)」，需經審核員核准後方可正式加入資料來源庫。 `
+                ));
+                const link = document.createElement('a');
+                link.href = 'review.html';
+                link.textContent = '前往審核中心進行核准 →';
+                link.style.fontWeight = '600';
+                okBox.appendChild(link);
+            } else {
+                okBox.textContent = `✓ Source "${payload.title}" added successfully.`;
+                await loadSources();
+            }
+            okBox.classList.remove('hidden');
             $('add-source-form').reset();
             clearFormErrors();
-            await loadSources();
         } catch (err) {
             $('form-error').textContent = `Error: ${err.message}`;
             $('form-error').classList.remove('hidden');

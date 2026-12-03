@@ -182,7 +182,7 @@ def create_app(
     def api_create_source(
         request: Request,
         payload: DataSourceCreate,
-        principal: str = Depends(require_roles("submitter", "reviewer", "admin")),
+        principal: str = Depends(require_roles("reviewer", "admin")),
     ) -> dict[str, Any]:
         try:
             return create_data_source(

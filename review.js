@@ -166,7 +166,8 @@ function renderQueueItem(item) {
 
     // Info column
     const info = el('div', { className: 'queue-item-info' });
-    const typeLine = `#${item.id} ${item.submission_type || '?'}` + (item.target_material_id ? ` → ${item.target_material_id}` : '');
+    const targetLabel = item.target_material_id || (item.submission_type === 'data_source' && item.proposed_payload ? item.proposed_payload.title : '');
+    const typeLine = `#${item.id} ${item.submission_type || '?'}` + (targetLabel ? ` → ${targetLabel}` : '');
     info.appendChild(el('p', { className: 'queue-item-title', textContent: typeLine }));
     info.appendChild(el('p', {
         className: 'queue-item-sub',
