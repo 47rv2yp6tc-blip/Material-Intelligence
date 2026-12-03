@@ -1,3 +1,16 @@
+// 強制所有 /api/ 請求略過瀏覽器快取，確保跨裝置即時同步
+if (!window.__miNoStorePatched) {
+    window.__miNoStorePatched = true;
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = (input, init = {}) => {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (url.startsWith('/api/')) {
+            init = { cache: 'no-store', ...init };
+        }
+        return _origFetch(input, init);
+    };
+}
+
 
 let allMaterials = [];
 
