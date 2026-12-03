@@ -169,10 +169,10 @@ async function loadSources() {
 
 async function submitSource(payload) {
     const token = window.MaterialDemoRole ? window.MaterialDemoRole.getToken() : '';
-    const headers = { 'Content-Type': 'application/json' };
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
+    if (!token) {
+        throw new Error('尚未解鎖寫入權限 — 請先點擊右上角「🔒 工程師」（密碼 eng2026）或「🔒 審核員」後再送出。');
     }
+    const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
     const res = await fetch('/api/sources', {
         method: 'POST',
         headers,
