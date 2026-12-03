@@ -841,7 +841,7 @@ function initSupplementModal() {
         const sourceUrl = document.getElementById("supSourceUrl").value.trim();
         const sourceTitle = document.getElementById("supSourceTitle").value.trim();
         const confidenceLevel = document.getElementById("supConfidence").value;
-        const token = document.getElementById("supApiToken").value.trim();
+        const token = document.getElementById("supApiToken").value.trim() || (window.MaterialDemoRole ? window.MaterialDemoRole.getToken() : "");
 
         if (!Number.isFinite(numericValue)) {
             errBox.textContent = "請輸入有效的實測數值。";

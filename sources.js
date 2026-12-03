@@ -168,9 +168,14 @@ async function loadSources() {
 }
 
 async function submitSource(payload) {
+    const token = window.MaterialDemoRole ? window.MaterialDemoRole.getToken() : '';
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
     const res = await fetch('/api/sources', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload),
     });
     const data = await res.json();
