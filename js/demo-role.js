@@ -226,7 +226,61 @@
         container.appendChild(group);
     }
 
+    function syncNavVisibility(roleId) {
+        var isPrivileged = (roleId === "submitter" || roleId === "reviewer");
+        var links = document.querySelectorAll('a[href*="sources.html"], a[href*="review.html"]');
+        for (var i = 0; i < links.length; i++) {
+            if (links[i].closest(".nav-links") || links[i].closest("nav")) {
+                links[i].style.display = isPrivileged ? "" : "none";
+            }
+        }
+
+        var path = (window.location.pathname || "").toLowerCase();
+        var isRestrictedPage = path.indexOf("sources.html") !== -1 || path.indexOf("review.html") !== -1;
+        var mainEl = document.querySelector("main");
+        var gateId = "mi-role-page-gate";
+        var existingGate = document.getElementById(gateId);
+
+        if (isRestrictedPage && !isPrivileged) {
+            if (mainEl) mainEl.style.display = "none";
+            if (!existingGate && document.body) {
+                var gate = document.createElement("div");
+                gate.id = gateId;
+                gate.style.cssText = "max-width:480px;margin:72px auto;padding:28px 24px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 10px 25px rgba(15,23,42,0.08);text-align:center;";
+
+                var h = document.createElement("h2");
+                h.style.cssText = "margin:0 0 10px 0;font-size:1.15rem;color:#0f172a;";
+                h.textContent = "此頁面僅限工程師或審核員存取";
+
+                var desc = document.createElement("p");
+                desc.style.cssText = "margin:0 0 18px 0;font-size:0.9rem;color:#475569;line-height:1.5;";
+                desc.textContent = "「資料來源」與「審核中心」屬於內部資料治理功能，請先切換為「🔒 工程師」或「🔒 審核員」並完成密碼驗證。";
+
+                var btnWrap = document.createElement("div");
+                btnWrap.style.cssText = "display:flex;justify-content:center;gap:10px;flex-wrap:wrap;";
+                ["submitter", "reviewer"].forEach(function (rk) {
+                    var b = document.createElement("button");
+                    b.type = "button";
+                    b.textContent = "解鎖 " + ROLES[rk].label;
+                    b.style.cssText = "padding:8px 16px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-weight:600;font-size:0.88rem;cursor:pointer;";
+                    b.addEventListener("click", function () { openPasswordModal(rk); });
+                    btnWrap.appendChild(b);
+                });
+
+                gate.appendChild(h);
+                gate.appendChild(desc);
+                gate.appendChild(btnWrap);
+                document.body.appendChild(gate);
+            }
+        } else {
+            if (existingGate) existingGate.remove();
+            if (mainEl) mainEl.style.display = "";
+        }
+    }
+
     function renderAllSwitchers() {
+        var currentRole = getRole();
+        syncNavVisibility(currentRole);
         var containers = document.querySelectorAll(".demo-role-switcher");
         for (var i = 0; i < containers.length; i++) renderSwitcher(containers[i]);
     }
