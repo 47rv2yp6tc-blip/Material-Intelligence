@@ -178,7 +178,10 @@ async function submitSource(payload) {
         headers,
         body: JSON.stringify(payload),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403) {
+        throw new Error('權限驗證未通過（401/403）— 請先於右上角切換為「🔒 工程師」或「🔒 審核員」並完成密碼驗證。');
+    }
     if (!res.ok) {
         throw new Error(data.detail || `Server error ${res.status}`);
     }
