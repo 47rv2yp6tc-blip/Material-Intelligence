@@ -82,6 +82,9 @@ def create_app(
         lifespan=lifespan,
     )
 
+    from backend.firewall import install_firewall
+    install_firewall(application)
+
     application.state.db_path = Path(db_path)
     application.state.backup_dir = Path(backup_dir)
     application.state.seed_path = Path(seed_path)
