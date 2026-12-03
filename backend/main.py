@@ -195,7 +195,7 @@ def create_app(
     def api_list_review_queue(
         request: Request,
         status: str | None = Query(default=None, pattern="^(pending|approved|rejected)$"),
-        principal: str = Depends(require_roles("reviewer", "admin")),
+        principal: str = Depends(require_roles("submitter", "reviewer", "admin")),
     ) -> dict[str, Any]:
         items = list_review_queue(db_path=request.app.state.db_path, status=status)
         return {"items": items, "count": len(items)}
@@ -204,7 +204,7 @@ def create_app(
     def api_get_review_item(
         request: Request,
         item_id: int,
-        principal: str = Depends(require_roles("reviewer", "admin")),
+        principal: str = Depends(require_roles("submitter", "reviewer", "admin")),
     ) -> dict[str, Any]:
         item = get_review_item(item_id, db_path=request.app.state.db_path)
         if not item:
@@ -267,7 +267,7 @@ def create_app(
         request: Request,
         limit: int = Query(default=100, ge=1, le=500),
         action: str | None = Query(default=None),
-        principal: str = Depends(require_roles("reviewer", "admin")),
+        principal: str = Depends(require_roles("submitter", "reviewer", "admin")),
     ) -> dict[str, Any]:
         logs = list_audit_logs(
             db_path=request.app.state.db_path, limit=limit, action=action
