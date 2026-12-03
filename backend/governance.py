@@ -58,107 +58,128 @@ def _format_property_row(row: sqlite3.Row) -> dict[str, Any]:
     return item
 
 
-def _assemble_material(conn: sqlite3.Connection, mat_row: sqlite3.Row) -> dict[str, Any]:
-    mat_id = mat_row["id"]
+def _assemble_materials_bulk(
+    conn: Any, mat_rows: list[Any]
+) -> list[dict[str, Any]]:
+    if not mat_rows:
+        return []
 
-    properties_map: dict[str, dict[str, Any]] = {cat: {} for cat in PROPERTY_CATEGORIES}
-    typical_map: dict[str, dict[str, Any]] = {}
+    mat_ids = [r["id"] for r in mat_rows]
+    placeholders = ",".join("?" for _ in mat_ids)
 
-    standalone_props = conn.execute(
-        """
+    all_props = conn.execute(
+        f"""
         SELECT * FROM property_records
-        WHERE material_id = ? AND grade_record_id IS NULL
+        WHERE material_id IN ({placeholders})
         ORDER BY id ASC
         """,
-        (mat_id,),
+        tuple(mat_ids),
     ).fetchall()
 
-    for prop in standalone_props:
-        formatted = _format_property_row(prop)
-        cat = prop["category"]
-        if prop["record_kind"] == "typical_property":
-            typical_map.setdefault(cat, {})[prop["property_key"]] = formatted
-        else:
-            properties_map.setdefault(cat, {})[prop["property_key"]] = formatted
-
-    grade_rows = conn.execute(
-        """
+    all_grades = conn.execute(
+        f"""
         SELECT g.*, s.title AS src_title, s.url AS src_url,
                s.revision_date AS src_revision_date, s.source_type AS src_type,
                s.classification AS src_classification, s.reliability_reason AS src_reason
         FROM grade_records g
         LEFT JOIN data_sources s ON g.source_id = s.id
-        WHERE g.material_id = ?
+        WHERE g.material_id IN ({placeholders})
         ORDER BY g.id ASC
         """,
-        (mat_id,),
+        tuple(mat_ids),
     ).fetchall()
 
-    grade_records: list[dict[str, Any]] = []
-    for g in grade_rows:
-        g_props: dict[str, dict[str, Any]] = {cat: {} for cat in PROPERTY_CATEGORIES}
-        rec_processing: dict[str, Any] = {}
+    standalone_by_mat: dict[str, list[Any]] = {mid: [] for mid in mat_ids}
+    props_by_grade: dict[int, list[Any]] = {}
+    for p in all_props:
+        gid = p["grade_record_id"]
+        if gid is None:
+            standalone_by_mat.setdefault(p["material_id"], []).append(p)
+        else:
+            props_by_grade.setdefault(int(gid), []).append(p)
 
-        prop_rows = conn.execute(
-            """
-            SELECT * FROM property_records
-            WHERE grade_record_id = ?
-            ORDER BY id ASC
-            """,
-            (g["id"],),
-        ).fetchall()
+    grades_by_mat: dict[str, list[Any]] = {mid: [] for mid in mat_ids}
+    for g in all_grades:
+        grades_by_mat.setdefault(g["material_id"], []).append(g)
 
-        for p in prop_rows:
-            formatted = _format_property_row(p)
-            if p["record_kind"] == "recommended_processing_condition":
-                rec_processing[p["property_key"]] = formatted
+    results: list[dict[str, Any]] = []
+    for mat_row in mat_rows:
+        mat_id = mat_row["id"]
+        properties_map: dict[str, dict[str, Any]] = {cat: {} for cat in PROPERTY_CATEGORIES}
+        typical_map: dict[str, dict[str, Any]] = {}
+
+        for prop in standalone_by_mat.get(mat_id, []):
+            formatted = _format_property_row(prop)
+            cat = prop["category"]
+            if prop["record_kind"] == "typical_property":
+                typical_map.setdefault(cat, {})[prop["property_key"]] = formatted
             else:
-                g_props.setdefault(p["category"], {})[p["property_key"]] = formatted
+                properties_map.setdefault(cat, {})[prop["property_key"]] = formatted
 
-        source_obj = (
+        grade_records: list[dict[str, Any]] = []
+        for g in grades_by_mat.get(mat_id, []):
+            g_props: dict[str, dict[str, Any]] = {cat: {} for cat in PROPERTY_CATEGORIES}
+            rec_processing: dict[str, Any] = {}
+
+            for p in props_by_grade.get(int(g["id"]), []):
+                formatted = _format_property_row(p)
+                if p["record_kind"] == "recommended_processing_condition":
+                    rec_processing[p["property_key"]] = formatted
+                else:
+                    g_props.setdefault(p["category"], {})[p["property_key"]] = formatted
+
+            source_obj = (
+                {
+                    "id": g["source_id"],
+                    "title": g["src_title"],
+                    "url": g["src_url"],
+                    "revision_date": g["src_revision_date"],
+                    "source_type": g["src_type"],
+                }
+                if g["source_id"] is not None
+                else None
+            )
+
+            grade_records.append(
+                {
+                    "id": g["id"],
+                    "manufacturer": g["manufacturer"],
+                    "grade": g["grade"],
+                    "application": g["application"],
+                    "data_type": g["data_type"],
+                    "source": source_obj,
+                    "source_reliability": {
+                        "confidence_level": g["confidence_level"],
+                        "classification": g["src_classification"] or "Not classified",
+                        "reason": g["src_reason"] or "",
+                    },
+                    "verification_status": g["verification_status"],
+                    "data_limitation": g["data_limitation"],
+                    "properties": g_props,
+                    "recommended_processing_conditions": rec_processing,
+                }
+            )
+
+        results.append(
             {
-                "id": g["source_id"],
-                "title": g["src_title"],
-                "url": g["src_url"],
-                "revision_date": g["src_revision_date"],
-                "source_type": g["src_type"],
+                "id": mat_id,
+                "name": mat_row["name"],
+                "type": mat_row["type"],
+                "category": mat_row["category"],
+                "recycling_process": mat_row["recycling_process"],
+                "description": mat_row["description"],
+                "properties": properties_map,
+                "typical_data": typical_map,
+                "grade_records": grade_records,
+                "data_status": mat_row["data_status"],
             }
-            if g["source_id"] is not None
-            else None
         )
 
-        grade_records.append(
-            {
-                "id": g["id"],
-                "manufacturer": g["manufacturer"],
-                "grade": g["grade"],
-                "application": g["application"],
-                "data_type": g["data_type"],
-                "source": source_obj,
-                "source_reliability": {
-                    "confidence_level": g["confidence_level"],
-                    "classification": g["src_classification"] or "Not classified",
-                    "reason": g["src_reason"] or "",
-                },
-                "verification_status": g["verification_status"],
-                "data_limitation": g["data_limitation"],
-                "properties": g_props,
-                "recommended_processing_conditions": rec_processing,
-            }
-        )
+    return results
 
-    return {
-        "id": mat_id,
-        "name": mat_row["name"],
-        "type": mat_row["type"],
-        "category": mat_row["category"],
-        "recycling_process": mat_row["recycling_process"],
-        "description": mat_row["description"],
-        "properties": properties_map,
-        "typical_data": typical_map,
-        "grade_records": grade_records,
-        "data_status": mat_row["data_status"],
-    }
+
+def _assemble_material(conn: Any, mat_row: Any) -> dict[str, Any]:
+    return _assemble_materials_bulk(conn, [mat_row])[0]
 
 
 def list_materials(
@@ -186,7 +207,7 @@ def list_materials(
             rows = conn.execute("SELECT * FROM materials ORDER BY rowid ASC").fetchall()
 
         if include_details:
-            return [_assemble_material(conn, row) for row in rows]
+            return _assemble_materials_bulk(conn, rows)
 
         return [
             {

@@ -315,6 +315,29 @@ class TursoConnection:
                 msg = item.get("error", {}).get("message", "Turso script error")
                 raise sqlite3.OperationalError(msg)
 
+    def executemany(self, sql: str, seq_of_params) -> None:
+        clean = sql.strip()
+        batch: list[dict[str, Any]] = []
+        for params in seq_of_params:
+            stmt: dict[str, Any] = {"sql": clean}
+            if params:
+                stmt["args"] = [_encode_turso_arg(p) for p in params]
+            batch.append({"type": "execute", "stmt": stmt})
+            if len(batch) >= 200:
+                self._flush_batch(batch)
+                batch = []
+        if batch:
+            self._flush_batch(batch)
+
+    def _flush_batch(self, batch: list[dict[str, Any]]) -> None:
+        results = self._pipeline(batch)
+        for item in results:
+            if item.get("type") == "error":
+                msg = item.get("error", {}).get("message", "Turso batch error")
+                if any(k in msg.upper() for k in ("UNIQUE", "FOREIGN KEY", "CHECK", "NOT NULL", "CONSTRAINT")):
+                    raise sqlite3.IntegrityError(msg)
+                raise sqlite3.OperationalError(msg)
+
     def commit(self) -> None:
         if self._in_tx:
             self.execute("COMMIT")
