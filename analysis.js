@@ -1579,6 +1579,92 @@ async function runAiRecommendation(queryText) {
     }
 }
 
+function createAiFeedbackWidget(queryStr, reportData) {
+    const box = document.createElement("div");
+    box.style.cssText = "margin-top:16px;padding:12px 14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;gap:8px;";
+
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;";
+
+    const title = document.createElement("span");
+    title.style.cssText = "font-size:0.88rem;font-weight:700;color:#1e293b;";
+    title.textContent = "工程師評估回饋：此份 AI 推薦與風險判讀是否準確？";
+    row.appendChild(title);
+
+    const btnGroup = document.createElement("div");
+    btnGroup.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.style.cssText = "padding:5px 12px;border-radius:6px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-size:0.84rem;font-weight:600;cursor:pointer;";
+    upBtn.textContent = "👍 推薦準確";
+
+    const downBtn = document.createElement("button");
+    downBtn.type = "button";
+    downBtn.style.cssText = "padding:5px 12px;border-radius:6px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-size:0.84rem;font-weight:600;cursor:pointer;";
+    downBtn.textContent = "👎 條件不符";
+
+    btnGroup.appendChild(upBtn);
+    btnGroup.appendChild(downBtn);
+    row.appendChild(btnGroup);
+    box.appendChild(row);
+
+    const statusMsg = document.createElement("div");
+    statusMsg.style.cssText = "font-size:0.82rem;color:#475569;";
+
+    const saveFeedback = (rating, note = "") => {
+        try {
+            const key = "mi_ai_feedback_logs";
+            const logs = JSON.parse(localStorage.getItem(key) || "[]");
+            logs.unshift({
+                timestamp: new Date().toISOString(),
+                query: queryStr || (aiQueryInput ? aiQueryInput.value.trim() : ""),
+                engine: reportData?.engine || reportData?.engine_mode || "unknown",
+                rating,
+                note
+            });
+            localStorage.setItem(key, JSON.stringify(logs.slice(0, 50)));
+            upBtn.disabled = true;
+            downBtn.disabled = true;
+            statusMsg.style.color = "#0f766e";
+            statusMsg.textContent = `已記錄您的評估回饋（${rating === "positive" ? "推薦準確" : "條件不符"}，累計 ${Math.min(logs.length, 50)} 筆本地稽核紀錄），將納入人工覆核參考。`;
+        } catch {
+            statusMsg.textContent = "感謝您的評估回饋！";
+        }
+    };
+
+    upBtn.addEventListener("click", () => saveFeedback("positive"));
+
+    downBtn.addEventListener("click", () => {
+        if (box.querySelector(".mi-fb-detail")) return;
+        const detail = document.createElement("div");
+        detail.className = "mi-fb-detail";
+        detail.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;";
+
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.maxLength = 150;
+        inp.placeholder = "簡述偏差原因（例如：耐熱溫度門檻不符、需特定認證牌號）...";
+        inp.style.cssText = "flex:1;min-width:220px;padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.83rem;";
+
+        const sendBtn = document.createElement("button");
+        sendBtn.type = "button";
+        sendBtn.style.cssText = "padding:5px 12px;border-radius:6px;border:none;background:#0f172a;color:#fff;font-size:0.83rem;font-weight:600;cursor:pointer;";
+        sendBtn.textContent = "送出偏差回報";
+        sendBtn.addEventListener("click", () => {
+            saveFeedback("negative", inp.value.trim());
+            detail.remove();
+        });
+
+        detail.appendChild(inp);
+        detail.appendChild(sendBtn);
+        box.appendChild(detail);
+    });
+
+    box.appendChild(statusMsg);
+    return box;
+}
+
 function renderAiReportResult(data, queryText = "") {
     const container = document.createElement("div");
     container.className = "ai-report-container";
@@ -1717,6 +1803,7 @@ function renderAiReportResult(data, queryText = "") {
         container.appendChild(grid);
     }
 
+    container.appendChild(createAiFeedbackWidget(typeof queryText === "string" ? queryText : "", data));
     aiReportResult.replaceChildren(container);
     // 同步將風險評估情境對齊查詢語意
     applyRecommendedMaterialsToWorkbench(safeRecIds, queryText);
