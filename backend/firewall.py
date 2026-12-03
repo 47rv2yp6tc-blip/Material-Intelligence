@@ -234,10 +234,13 @@ class MaterialFirewallMiddleware(BaseHTTPMiddleware):
                     )
 
         response = await call_next(request)
-        return self._apply_security_headers(response, status="Active")
+        return self._apply_security_headers(response, status="Active", is_api=path.startswith("/api/"))
 
     @staticmethod
-    def _apply_security_headers(response: Any, status: str = "Active") -> Any:
+    def _apply_security_headers(response: Any, status: str = "Active", is_api: bool = False) -> Any:
+        if is_api:
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
         response.headers["X-Firewall-Status"] = status
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
