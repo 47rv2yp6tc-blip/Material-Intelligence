@@ -22,6 +22,8 @@ else:
     STORAGE_DIR = BASE_DIR / "backend" / "storage"
 
 DB_PATH = STORAGE_DIR / "material_intelligence.db"
+TURSO_DATABASE_URL = os.getenv("TURSO_DATABASE_URL", "").strip()
+TURSO_AUTH_TOKEN = os.getenv("TURSO_AUTH_TOKEN", "").strip()
 BACKUP_DIR = STORAGE_DIR / "backups"
 
 # Explicit allowlist of frontend files safe to serve publicly.

@@ -21,7 +21,7 @@ from .config import (
     PUBLIC_ROOT_ASSETS,
     SEED_MATERIALS_PATH,
 )
-from .database import backup_database, get_connection
+from .database import backup_database, get_connection, is_turso_enabled
 from .governance import (
     approve_review_item,
     create_data_source,
@@ -57,10 +57,12 @@ def create_app(
 
     def _ensure_db_ready(application: FastAPI) -> None:
         target = Path(application.state.db_path)
-        db_key = str(target)
-        if db_key in _initialized_dbs and target.exists():
+        turso_active = is_turso_enabled(target)
+        db_key = f"turso:{target}" if turso_active else str(target)
+        if db_key in _initialized_dbs and (turso_active or target.exists()):
             return
-        target.parent.mkdir(parents=True, exist_ok=True)
+        if not turso_active:
+            target.parent.mkdir(parents=True, exist_ok=True)
         seed_from_materials_json(
             db_path=target,
             seed_path=application.state.seed_path,
@@ -99,9 +101,11 @@ def create_app(
             pending_reviews = conn.execute(
                 "SELECT COUNT(*) FROM review_queue WHERE status = 'pending'"
             ).fetchone()[0]
+        turso_active = is_turso_enabled(target_db)
         return {
             "status": "ok",
-            "database_ready": target_db.exists(),
+            "storage_mode": "turso-cloud" if turso_active else "local-sqlite",
+            "database_ready": True if turso_active else target_db.exists(),
             "materials_count": materials_count,
             "pending_reviews": pending_reviews,
         }
