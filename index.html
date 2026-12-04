@@ -12,6 +12,31 @@
 </head>
 
 <body>
+<!-- MI_TOP_BLACK_CARD_START -->
+  <section id="aiSmartMatcherSection" style="display:block;max-width:1160px;width:calc(100% - 32px);margin:14px auto 12px auto;padding:18px 22px;background:linear-gradient(135deg,#0b1120 0%,#162033 100%);border:1px solid rgba(56,189,248,0.35);border-radius:14px;box-shadow:0 14px 34px rgba(2,6,23,0.28);position:relative;z-index:40;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <div style="font-size:1.05rem;font-weight:700;color:#38bdf8;letter-spacing:0.01em;">
+        AI 工程語意選材引擎（LLM + 真實原廠 TDS 零幻覺檢索）
+      </div>
+      <div id="aiEngineStatusBadge" style="font-size:0.78rem;font-weight:600;padding:4px 12px;border-radius:999px;background:rgba(16,185,129,0.14);color:#34d399;border:1px solid rgba(52,211,153,0.38);">
+        Gemini AI 已就緒 (gemini-3.8-flash) · 14 類真實 TDS
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;">
+      <input id="aiQueryInput" type="text" placeholder="用自然語言描述產品應用與工況（例如：可進洗碗機高溫烘乾、耐摔且符合食安的兒童餐盒）"
+        style="flex:1 1 420px;min-width:240px;padding:11px 14px;border-radius:9px;border:1px solid rgba(148,163,184,0.32);background:#1e293b;color:#f8fafc;font-size:0.93rem;outline:none;" />
+      <button id="aiRunMatchBtn" type="button"
+        style="padding:11px 20px;border-radius:9px;border:none;background:#0284c7;color:#ffffff;font-weight:700;font-size:0.92rem;cursor:pointer;white-space:nowrap;">
+        AI 深度選材分析
+      </button>
+      <button id="aiClearMatchBtn" type="button"
+        style="padding:11px 16px;border-radius:9px;border:1px solid rgba(148,163,184,0.32);background:#1e293b;color:#cbd5e1;font-weight:600;font-size:0.92rem;cursor:pointer;white-space:nowrap;">
+        清除
+      </button>
+    </div>
+    <div id="aiMatchResults" style="display:none;margin-top:14px;"></div>
+  </section>
+<!-- MI_TOP_BLACK_CARD_END -->
 
     <nav class="navbar">
         <a href="index.html" class="logo">Material Intelligence</a>
