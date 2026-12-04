@@ -8,7 +8,7 @@
 
   const I18N_TOP = {
     zh: {
-      title: "AI 工程語意選材引擎（LLM + 真實原廠 TDS 零幻覺檢索）",
+      title: "AI 工程語意選材引擎（LLM + 真實原廠 TDS 可追溯檢索）",
       badgeBase: "Gemini AI 已就緒",
       badgeSuffix: "14 類真實 TDS",
       placeholder: "用自然語言描述產品應用與工況（例如：可進洗碗機高溫烘乾、耐摔且符合食安的兒童餐盒）",

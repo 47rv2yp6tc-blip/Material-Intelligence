@@ -1570,7 +1570,7 @@ async function runAiRecommendation(queryText) {
     isAiRecommendationSubmitting = true;
     aiSearchButton.disabled = true;
     aiSearchButton.textContent = "AI 風險評估中…";
-    aiReportResult.textContent = "正在透過 Gemini 零幻覺引擎拆解工況風險並核對 14 大高分子原廠 TDS…";
+    aiReportResult.textContent = "正在透過 Gemini 可追溯引擎拆解工況風險並核對 14 大高分子原廠 TDS…";
 
     try {
         const res = await fetch(API_AI_MATCH_URL, {
@@ -1689,7 +1689,7 @@ function renderAiReportResult(data, queryText = "") {
     const isGemini = data.engine === "gemini-llm";
     engineBadge.className = `badge ${isGemini ? "engine-badge-ollama" : "engine-badge-fallback"}`;
     engineBadge.textContent = isGemini
-        ? `Gemini AI 零幻覺風控引擎 (${data.model || "gemini"})`
+        ? `Gemini AI 可追溯風控引擎 (${data.model || "gemini"})`
         : "本地確定性 TDS 風控備援引擎";
     metaBar.appendChild(engineBadge);
 
@@ -1792,7 +1792,7 @@ function renderAiReportResult(data, queryText = "") {
 
             if (Array.isArray(rec.missing_warnings) && rec.missing_warnings.length > 0) {
                 const uTitle = document.createElement("strong");
-                uTitle.textContent = "TDS 缺漏未公開項目（零幻覺不推估）：";
+                uTitle.textContent = "TDS 缺漏未公開項目（可追溯不推估）：";
                 card.appendChild(uTitle);
 
                 const uUl = document.createElement("ul");
@@ -2172,7 +2172,7 @@ loadMaterials();
               <div style="text-align:right;font-size:8.5pt;color:#334155;line-height:1.5;">
                 <div><strong>Document ID:</strong> ${escapeHtml(docId)}</div>
                 <div><strong>Export Date:</strong> ${escapeHtml(dateStr)}</div>
-                <div><strong>Governance:</strong> Zero-Hallucination (MISSING Unestimated)</div>
+                <div><strong>Governance:</strong> TDS-Grounded (MISSING Unestimated)</div>
               </div>
             </div>
           </div>
@@ -2228,7 +2228,7 @@ loadMaterials();
           </div>
           <div class="mi-print-section" style="border:1px solid #cbd5e1;border-radius:6px;padding:9px 12px;">
             <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:4px;">
-              Chapter 7: Official TDS Traceability &amp; Zero-Hallucination Audit Trail
+              Chapter 7: Official TDS Traceability &amp; TDS-Grounded Audit Trail
             </div>
             <ol style="margin:0 0 6px 18px;padding:0;font-size:8.3pt;color:#334155;line-height:1.45;">
               ${audit.sources.map((src) => `<li>${escapeHtml(src)}</li>`).join("")}
@@ -2273,7 +2273,7 @@ loadMaterials();
               <div style="text-align:right;font-size:8.5pt;color:#334155;line-height:1.5;">
                 <div><strong>文件編號：</strong>${escapeHtml(docId)}</div>
                 <div><strong>匯出日期：</strong>${escapeHtml(dateStr)}</div>
-                <div><strong>資料治理原則：</strong>零幻覺標記（MISSING 不推估）</div>
+                <div><strong>資料治理原則：</strong>可追溯標記（MISSING 不推估）</div>
               </div>
             </div>
           </div>
@@ -2329,7 +2329,7 @@ loadMaterials();
           </div>
           <div class="mi-print-section" style="border:1px solid #cbd5e1;border-radius:6px;padding:9px 12px;">
             <div style="font-size:9pt;font-weight:700;color:#0f172a;margin-bottom:4px;">
-              第七章：資料溯源與零幻覺稽核附錄（Traceability &amp; Audit Trail）
+              第七章：資料溯源與可追溯稽核附錄（Traceability &amp; Audit Trail）
             </div>
             <ol style="margin:0 0 6px 18px;padding:0;font-size:8.3pt;color:#334155;line-height:1.45;">
               ${audit.sources.map((src) => `<li>${escapeHtml(src)}</li>`).join("")}

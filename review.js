@@ -330,7 +330,7 @@ async function handleApprove() {
     if (!reviewer) return;
 
     const confirmed = window.confirm(
-        `確定核准提案 #${selectedItemId}？\n\n審核人員：${reviewer}\n\n核准後將正式寫入 SQLite 官方材料資料庫。`
+        `確定核准提案 #${selectedItemId}？\n\n審核人員：${reviewer}\n\n核准後將正式寫入 Turso (libSQL) 官方材料資料庫。`
     );
     if (!confirmed) return;
 

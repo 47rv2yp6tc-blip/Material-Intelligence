@@ -1,4 +1,4 @@
-"""Fast, zero-hallucination LLM semantic material matcher grounded in data/materials.json."""
+"""Fast, TDS-grounded LLM semantic material matcher grounded in data/materials.json."""
 
 from __future__ import annotations
 
@@ -25,10 +25,8 @@ DATA_PATH = SEED_MATERIALS_PATH if SEED_MATERIALS_PATH.exists() else (
 )
 API_BASE = "https" + "://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODELS = [
-    "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
     "gemini-flash-lite-latest",
-    "gemini-3.6-flash",
     "gemma-3-27b-it",
 ]
 
@@ -438,6 +436,21 @@ def _enforce_zero_hallucination_guardrails(
             score = 0
             rationale = block_reason
 
+        clean_warnings = [str(w) for w in (item.get("missing_warnings") or []) if w]
+        for gr in (mat.get("grade_records") or []):
+            if isinstance(gr, dict) and (not resolved_grade or str(gr.get("grade") or "").strip() == resolved_grade):
+                props = gr.get("properties") or {}
+                if isinstance(props, dict):
+                    for sub in props.values():
+                        if isinstance(sub, dict):
+                            for pk, pv in sub.items():
+                                if "hdt" in pk.lower() and _format_prop(pv) == "MISSING":
+                                    if not any("HDT" in w for w in clean_warnings):
+                                        clean_warnings.append("HDT value is MISSING in TDS（耐熱數據未公開，高溫消毒工況具變形風險）。")
+                break
+        if status != "blocked" and (is_sterilize_or_hot or is_infant_product) and clean_warnings:
+            score = min(score, 65)
+
         safe_recs.append(
             {
                 "material_id": canonical_id,
@@ -447,7 +460,7 @@ def _enforce_zero_hallucination_guardrails(
                 "status": "blocked" if status == "blocked" else "recommended",
                 "key_specs": str(item.get("key_specs") or item.get("specs") or ""),
                 "rationale": rationale,
-                "missing_warnings": [str(w) for w in (item.get("missing_warnings") or []) if w],
+                "missing_warnings": clean_warnings,
             }
         )
 
@@ -648,12 +661,12 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
 
     system_instruction = (
         "You are a senior polymer materials engineer for Material Intelligence.\n"
-        "ZERO-HALLUCINATION RULES:\n"
+        "STRICT GROUNDING RULES:\n"
         f"1. ONLY use materials from OEM TDS DATABASE. Valid material_id values: [{valid_ids_str}].\n"
         "2. NEVER estimate any property marked MISSING; note it in missing_warnings if relevant.\n"
         "3. Infer implicit requirements (dishwasher -> heat/hydrolysis/FDA; drop-resistant -> notched impact; electronics -> UL94 V-0).\n"
         "4. If food/beverage/tableware contact is implied, ALWAYS mark rPP as status='blocked', score=0, and warn in red_flags.\n"
-        "5. Reply in Traditional Chinese (繁體中文) if query has Chinese, else English. Keep rationale concise (1-2 sentences).\n"
+        "5. If query has Chinese, reply strictly in Taiwan Traditional Chinese (台灣繁體中文，嚴禁出現任何簡體中文字符), else English. Keep rationale concise (1-2 sentences).\n"
         "6. Output STRICT JSON matching this exact example structure:\n"
         '{"interpreted_requirements":["耐熱100°C以上","食品接觸合規"],"engineering_summary":"建議採用耐高溫食品級材料。",'
         '"red_flags":["法規紅燈：rPP 禁止用於食品接觸"],"recommendations":['
