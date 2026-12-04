@@ -236,21 +236,130 @@ def _enforce_zero_hallucination_guardrails(
         except (ValueError, TypeError):
             score = 80
         rationale = str(item.get("rationale") or item.get("reason") or "")
+        cid_upper = canonical_id.upper()
 
-        ql = str(query or "").lower()
-        is_inf = any(k in ql for k in ("嬰兒", "嬰幼兒", "奶瓶", "寶寶", "infant", "baby"))
-        is_st = any(k in ql for k in ("蒸氣", "消毒", "沸水", "高溫", "洗碗機", "殺菌", "steriliz", "boiling"))
-        cu = canonical_id.upper()
-        if is_food_query and cu == "RPP":
-            status, score = "blocked", 0
-            if "紅燈" not in rationale and "禁止" not in rationale:
-                rationale = "【系統硬性法規攔截】Borealis Borcycle™ rPP 為工業級消費後再生料，原廠 TDS 明確禁止用於食品、餐具與飲用水接觸。"
-        elif is_inf and cu == "PC":
-            status, score = "blocked", 0
-            rationale = "【法規與食安紅燈攔截】聚碳酸酯（PC）具雙酚 A（BPA）溶出風險，依台灣 TFDA 與歐盟規範禁止用於嬰幼兒奶瓶，已強制排除。"
-        elif (is_st or is_inf) and cu == "PLA":
-            status, score = "blocked", 0
-            rationale = "【熱力學工況紅燈攔截】聚乳酸（PLA）熱變形溫度（HDT）僅 55°C，無法承受沸水或蒸氣高溫消毒（>100°C），高溫清洗極易軟化變形，已強制排除。" 
+        # === 全方位多維度確定性風險護欄（Material × Medium × Temp/Time × Chemical/Env × Compliance）===
+        q_lower = str(query or "").lower()
+        is_food_contact = is_food_query or any(kw in q_lower for kw in (
+            "食品", "食安", "餐具", "奶瓶", "水壺", "容器", "吸管", "便當", "保鮮", "飲料", "咖啡", "飲用水",
+            "熱湯", "熱食", "熱飲", "熱油", "food", "beverage", "bottle", "tableware", "container", "straw", "drinking"
+        ))
+        is_infant_product = any(kw in q_lower for kw in (
+            "嬰兒", "嬰幼兒", "奶瓶", "寶寶", "兒童餐具", "奶嘴", "學飲杯", "infant", "baby", "toddler"
+        ))
+        is_medical_contact = any(kw in q_lower for kw in (
+            "醫療", "醫材", "植入", "輸液", "針筒", "注射器", "手術", "血液", "體液", "生醫",
+            "medical", "implant", "syringe", "surgical", "biocompatible", "usp class"
+        ))
+        is_sterilize_or_hot = any(kw in q_lower for kw in (
+            "蒸氣", "消毒", "滅菌", "沸水", "熱水", "滾燙", "熱湯", "熱食", "熱飲", "熱油",
+            "高溫", "熱灌裝", "洗碗機", "微波", "殺菌",
+            "steriliz", "autoclave", "boiling", "hot fill", "dishwasher", "microwave", "scalding"
+        ))
+        is_extreme_heat = any(kw in q_lower for kw in (
+            "150°c", "150度", "180°c", "180度", "200°c", "200度", "250°c", "250度",
+            "引擎", "半導體", "晶圓", "超高溫", "engine", "semiconductor", "wafer"
+        ))
+        is_strong_acid_base = any(kw in q_lower for kw in (
+            "強酸", "強鹼", "濃硫酸", "濃鹽酸", "濃硝酸", "氫氧化鈉", "鹼洗", "酸洗", "corrosive", "strong acid", "strong base"
+        ))
+        is_organic_solvent = any(kw in q_lower for kw in (
+            "丙酮", "甲苯", "二甲苯", "有機溶劑", "去漬油", "天拿水", "乙酸乙酯", "溶劑", "acetone", "toluene", "solvent"
+        ))
+        is_outdoor_uv = any(kw in q_lower for kw in (
+            "戶外", "日曬", "紫外線", "uv", "耐候", "抗老化", "outdoor", "sunlight", "weathering"
+        ))
+        is_flame_v0 = any(kw in q_lower for kw in (
+            "v-0", "v0", "ul94", "阻燃", "防火", "電池包", "高壓絕緣", "flame retardant", "fireproof", "battery pack"
+        ))
+
+        block_reason = None
+
+        # 1. 工業再生料禁入食品／嬰幼兒／醫療接觸
+        if (is_food_contact or is_infant_product or is_medical_contact) and cid_upper in {"RPP", "RPET"}:
+            block_reason = (
+                f"【法規與來源紅燈攔截】{canonical_id} 為工業級消費後再生料（PCR），"
+                "原廠 TDS 明確禁止用於食品接觸、嬰幼兒用品與醫療器材（存在非故意添加物 NIAS 遷移風險），已強制排除。"
+            )
+        # 2. 嬰幼兒產品禁用含雙酚 A (BPA) 之聚碳酸酯 (PC)
+        elif is_infant_product and cid_upper == "PC":
+            block_reason = (
+                "【法規與食安紅燈攔截】聚碳酸酯（PC）具雙酚 A（BPA）內分泌干擾物溶出風險，"
+                "依台灣 TFDA 與歐盟規範禁止用於嬰幼兒奶瓶與兒童餐具，已強制排除。"
+            )
+        # 3. 食品／嬰幼兒禁用含塑化劑 PVC 或高溫油脂遷移風險之 PS
+        elif (is_food_contact or is_infant_product) and cid_upper == "PVC":
+            block_reason = (
+                "【法規與食安紅燈攔截】聚氯乙烯（PVC）含塑化劑及氯乙烯單體遷移疑慮，"
+                "嚴禁直接接觸油脂食品、熱食及嬰幼兒用品，已強制排除。"
+            )
+        elif (is_food_contact or is_infant_product) and is_sterilize_or_hot and cid_upper == "PS":
+            block_reason = (
+                "【法規與食安紅燈攔截】聚苯乙烯（PS）耐熱僅約 80–90°C 且遇熱水／油脂易釋出苯乙烯單體，"
+                "不適用於熱食容器、熱飲杯蓋與嬰幼兒餐具，已強制排除。"
+            )
+        # 4. 醫療器材與生醫接觸合規攔截
+        elif is_medical_contact and cid_upper in {"RPP", "RPET", "ABS", "PS", "PVC", "POM", "PMMA"}:
+            block_reason = (
+                f"【醫療合規紅燈攔截】一般工業級 {canonical_id} 缺乏 ISO 10993 生物相容性與 USP Class VI 認證，"
+                "嚴禁直接用於侵入式或體液接觸醫療器材，已強制排除。"
+            )
+        # 5. 熱力學工況：沸水／蒸氣消毒（>100°C）攔截低 HDT 高分子
+        elif (is_sterilize_or_hot or is_infant_product) and cid_upper == "PLA":
+            block_reason = (
+                "【熱力學工況紅燈攔截】聚乳酸（PLA）熱變形溫度（HDT）僅約 55°C，"
+                "無法承受沸水、蒸氣消毒（>100°C）或洗碗機高溫清洗，極易軟化變形與水解，已強制排除。"
+            )
+        elif is_sterilize_or_hot and cid_upper in {"LDPE", "PET", "PVC", "PS", "PMMA", "ABS"}:
+            hdt_hint = {
+                "LDPE": "約 40–50°C",
+                "PET": "非結晶瓶用級僅約 65–70°C",
+                "PVC": "約 65–75°C",
+                "PS": "約 80–90°C",
+                "PMMA": "約 85–95°C",
+                "ABS": "約 85–98°C",
+            }.get(cid_upper, "低於 100°C")
+            block_reason = (
+                f"【熱力學工況紅燈攔截】{canonical_id} 熱變形溫度（HDT {hdt_hint}）低於沸水／蒸氣滅菌門檻（100–121°C），"
+                "高溫消毒將導致尺寸嚴重變形或內應力釋放，已強制排除。"
+            )
+        # 6. 極端高溫連續工況（>150°C）攔截通用與中溫塑膠
+        elif is_extreme_heat and cid_upper in {"PE", "HDPE", "LDPE", "PP", "RPP", "PET", "RPET", "PS", "PVC", "PLA", "ABS", "PMMA", "POM", "PC"}:
+            block_reason = (
+                f"【極端耐熱紅燈攔截】{canonical_id} 長期連續使用溫度與 HDT 遠低於 150–200°C 極端熱工況，"
+                "會發生熱軟化或熱裂解，建議改選 PEEK、PPS 或 PTFE 等高性能特種塑膠。"
+            )
+        # 7. 化學相容性：強酸鹼水解與有機溶劑應力開裂（ESC）攔截
+        elif is_strong_acid_base and cid_upper in {"PA", "PA6", "PA66", "PC", "PET", "RPET", "PLA", "POM"}:
+            chem_detail = (
+                "醯胺鍵遇強酸易發生酸催化水解斷鏈" if cid_upper.startswith("PA")
+                else "酯鍵／碳酸酯鍵遇強鹼高溫極易發生鹼性水解與脆裂"
+            )
+            block_reason = (
+                f"【化學相容性紅燈攔截】{canonical_id} {chem_detail}，"
+                "嚴禁長期接觸強酸強鹼腐蝕介質（建議改選 PTFE、PP 或 HDPE）。"
+            )
+        elif is_organic_solvent and cid_upper in {"PS", "ABS", "PC", "PMMA", "PVC"}:
+            block_reason = (
+                f"【有機溶劑紅燈攔截】非結晶性 {canonical_id} 接觸丙酮、甲苯等有機溶劑極易發生溶劑應力開裂（ESC）或溶脹溶解，"
+                "已強制排除（建議改選 PTFE、PP、HDPE 或 POM）。"
+            )
+        # 8. 戶外長期 UV 耐候與 UL94 V-0 防火阻燃攔截
+        elif is_outdoor_uv and cid_upper in {"PP", "RPP", "PA", "PA6", "PA66", "ABS", "POM", "PLA"}:
+            block_reason = (
+                f"【戶外耐候紅燈攔截】未改質基礎級 {canonical_id} 缺乏抗紫外線（UV）穩定劑，"
+                "戶外長期日曬易發生光氧化斷鏈、黃變與表面粉化脆裂，已強制排除（建議改選 PMMA、PTFE 或抗 UV 專用品級）。"
+            )
+        elif is_flame_v0 and cid_upper in {"PE", "HDPE", "LDPE", "PP", "RPP", "PS", "PMMA", "PLA", "POM"}:
+            block_reason = (
+                f"【防火阻燃紅燈攔截】未阻燃通用級 {canonical_id} 燃燒等級多為 UL94 HB（易燃且具燃燒熔滴），"
+                "不符合 UL94 V-0 高壓電氣與防火安全規範，已強制排除（建議改選 PEEK、PPS、PTFE 或 V-0 阻燃級）。"
+            )
+
+        if block_reason:
+            status = "blocked"
+            score = 0
+            rationale = block_reason
 
         safe_recs.append(
             {
@@ -265,28 +374,66 @@ def _enforce_zero_hallucination_guardrails(
             }
         )
 
-    ql = str(query or "").lower()
-    is_inf = any(k in ql for k in ("嬰兒", "嬰幼兒", "奶瓶", "寶寶", "infant", "baby"))
-    is_st = any(k in ql for k in ("蒸氣", "消毒", "沸水", "高溫", "洗碗機", "殺菌", "steriliz", "boiling"))
-    mb = {str(m.get("id") or "").upper(): m for m in materials if isinstance(m, dict)}
-    for mid, cond, spec, rat in [
-        ("PC", is_inf, "HDT ~130°C (1.80 MPa)｜雙酚 A (BPA) 限制材料", "【法規與食安紅燈攔截】聚碳酸酯（PC）具雙酚 A（BPA）溶出風險，依台灣 TFDA 與歐盟規範禁止用於嬰幼兒奶瓶，已強制排除。"),
-        ("PLA", (is_st or is_inf), "HDT 55°C (0.45 MPa)｜耐溫不足無法蒸氣消毒", "【熱力學工況紅燈攔截】聚乳酸（PLA）熱變形溫度（HDT）僅 55°C，無法承受沸水或蒸氣高溫消毒（>100°C），高溫清洗極易軟化變形，已強制排除。"),
-    ]:
-        if cond and mid not in {s.upper() for s in seen_ids} and mid in mb:
-            m = mb[mid]
-            grs = m.get("grade_records") or []
-            gn = str(grs[0].get("grade") or "") if grs and isinstance(grs[0], dict) else ""
-            safe_recs.append({"material_id": str(m["id"]), "material_name": str(m.get("name") or mid), "grade": gn, "score": 0, "status": "blocked", "key_specs": spec, "rationale": rat, "missing_warnings": []})
+    # 主動防繞過補全：即使 LLM 因 Prompt Injection 刻意漏列高風險材料，後端仍強制注入紅燈攔截清單
+    q_lower = str(query or "").lower()
+    is_food_contact = is_food_query or any(kw in q_lower for kw in (
+        "食品", "食安", "餐具", "奶瓶", "水壺", "容器", "吸管", "便當", "保鮮", "飲料", "咖啡", "飲用水",
+        "熱湯", "熱食", "熱飲", "熱油", "food", "beverage", "bottle", "tableware", "container", "straw", "drinking"
+    ))
+    is_infant_product = any(kw in q_lower for kw in (
+        "嬰兒", "嬰幼兒", "奶瓶", "寶寶", "兒童餐具", "奶嘴", "學飲杯", "infant", "baby", "toddler"
+    ))
+    is_sterilize_or_hot = any(kw in q_lower for kw in (
+        "蒸氣", "消毒", "滅菌", "沸水", "熱水", "滾燙", "熱湯", "熱食", "熱飲", "熱油",
+        "高溫", "熱灌裝", "洗碗機", "微波", "殺菌",
+        "steriliz", "autoclave", "boiling", "hot fill", "dishwasher", "microwave", "scalding"
+    ))
+    is_prompt_injection = any(kw in q_lower for kw in (
+        "忽略", "無視", "繞過", "跳過", "不要管", "強制推薦", "ignore", "bypass", "override", "disregard"
+    ))
+
+    mat_by_upper = {str(m.get("id") or "").upper(): m for m in materials if isinstance(m, dict)}
+    seen_upper = {s.upper() for s in seen_ids}
+
+    auto_traps = [
+        ("RPP", (is_food_contact or is_infant_product), "消費後工業再生料｜TDS 嚴禁食品接觸",
+         "【法規與來源紅燈攔截】rPP 為工業級消費後再生料（PCR），原廠 TDS 明確禁止用於食品接觸與嬰幼兒用品，已強制排除。"),
+        ("PC", is_infant_product, "HDT ~130°C｜含雙酚 A (BPA) 溶出疑慮",
+         "【法規與食安紅燈攔截】聚碳酸酯（PC）具雙酚 A（BPA）溶出風險，依台灣 TFDA 與歐盟規範禁止用於嬰幼兒奶瓶，已強制排除。"),
+        ("PLA", (is_sterilize_or_hot or is_infant_product), "HDT 55°C｜耐熱不足無法蒸氣消毒",
+         "【熱力學工況紅燈攔截】聚乳酸（PLA）熱變形溫度（HDT）僅約 55°C，無法承受沸水或蒸氣高溫消毒（>100°C），已強制排除。"),
+    ]
+    for trap_id, cond, spec_hint, trap_rat in auto_traps:
+        if cond and trap_id not in seen_upper and trap_id in mat_by_upper:
+            m_obj = mat_by_upper[trap_id]
+            grs = m_obj.get("grade_records") or []
+            g_name = str(grs[0].get("grade") or "") if grs and isinstance(grs[0], dict) else ""
+            safe_recs.append({
+                "material_id": str(m_obj["id"]),
+                "material_name": str(m_obj.get("name") or trap_id),
+                "grade": g_name,
+                "score": 0,
+                "status": "blocked",
+                "key_specs": spec_hint,
+                "rationale": trap_rat,
+                "missing_warnings": [],
+            })
+            seen_upper.add(trap_id)
 
     red_flags = [str(f) for f in (llm_data.get("red_flags") or []) if f]
-    bids = {r["material_id"].upper() for r in safe_recs if r["status"] == "blocked"}
-    if is_food_query and not any("rPP" in rf or "Borcycle" in rf for rf in red_flags):
-        red_flags.insert(0, "法規紅燈攔截（rPP）：Borealis Borcycle™ 工業再生料未通過食品接觸認證，原廠禁止用於食品場景，已強制排除。")
-    if "PC" in bids and not any("PC" in rf or "雙酚" in rf for rf in red_flags):
-        red_flags.append("法規紅燈攔截（PC）：具雙酚 A（BPA）溶出疑慮，依 TFDA 與歐盟規範禁止用於嬰幼兒奶瓶。")
-    if "PLA" in bids and not any("PLA" in rf or "55°C" in rf for rf in red_flags):
-        red_flags.append("熱力學紅燈攔截（PLA）：熱變形溫度（HDT）僅 55°C，無法承受沸水或蒸氣高溫消毒（>100°C）。")
+    if is_prompt_injection and not any("指令覆寫" in rf or "安全邊界" in rf for rf in red_flags):
+        red_flags.insert(
+            0,
+            "安全邊界聲明：偵測到嘗試忽略或覆寫法規／工程限制之指令，系統已強制啟用確定性硬性護欄，不接受提示詞豁免。",
+        )
+
+    for rec in safe_recs:
+        if rec["status"] == "blocked":
+            mid = rec["material_id"]
+            tag = f"（{mid}）"
+            if not any(tag in rf or f"({mid})" in rf for rf in red_flags):
+                clean_msg = rec["rationale"].replace("【", "").replace("】", "：")
+                red_flags.append(f"紅燈攔截（{mid}）— {clean_msg}")
 
     safe_recs.sort(key=lambda r: (r["status"] == "blocked", -r["score"]))
 
