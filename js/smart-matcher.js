@@ -106,7 +106,70 @@
         if (isFoodBanned) {
           blockers.push("法規紅燈攔截：原廠 TDS 明確禁止用於食品／飲料接觸");
           redFlags.push(`法規紅燈攔截（${id}）：工業再生料嚴禁直接食品接觸。`);
-        } else if (!isFoodApproved) {
+        }
+    // === 同步後端全方位多維度確定性風險護欄（含否定語境防誤殺） ===
+    (() => {
+      const _qRaw = String(
+        (typeof query !== "undefined" ? query :
+        (typeof rawQuery !== "undefined" ? rawQuery :
+        (typeof userQuery !== "undefined" ? userQuery :
+        (typeof prompt !== "undefined" ? prompt :
+        (typeof document !== "undefined" && document.getElementById("aiQueryInput") ? document.getElementById("aiQueryInput").value : ""))))) || ""
+      ).toLowerCase();
+      const _qPos = _qRaw.replace(/(?:非|不是|不接觸|無|免|不需|不用|無需|non[-\s]?|not\s+(?:for\s+)?)(?:食品接觸|食品|食安|餐具|奶瓶|醫療器材|醫療|醫材|嬰幼兒|嬰兒|蒸氣消毒|高溫消毒|高溫滅菌|蒸氣|消毒|滅菌|高溫|沸水|阻燃|防火|food|medical|infant|baby|steriliz\w*|flame)+/g, " ");
+      const _uid = String(id || "").toUpperCase();
+      const _isFood = /(食品|食安|餐具|奶瓶|水壺|容器|吸管|便當|保鮮|飲料|咖啡|飲用水|熱湯|熱食|熱飲|熱油|food|beverage|bottle|tableware|container|straw|drinking)/.test(_qPos);
+      const _isInfant = /(嬰兒|嬰幼兒|奶瓶|寶寶|兒童餐具|奶嘴|學飲杯|infant|baby|toddler)/.test(_qPos);
+      const _isMedical = /(醫療|醫材|植入|輸液|針筒|注射器|手術|血液|體液|生醫|medical|implant|syringe|surgical|biocompatible|usp class)/.test(_qPos);
+      const _isHot = /(蒸氣|消毒|滅菌|沸水|熱水|滾燙|熱湯|熱食|熱飲|熱油|高溫|熱灌裝|洗碗機|微波|殺菌|steriliz|autoclave|boiling|hot fill|dishwasher|microwave|scalding)/.test(_qPos);
+      const _isExtremeHeat = /(150°c|150度|180°c|180度|200°c|200度|250°c|250度|引擎|半導體|晶圓|超高溫|engine|semiconductor|wafer)/.test(_qPos);
+      const _isAcidBase = /(強酸|強鹼|濃硫酸|濃鹽酸|濃硝酸|氫氧化鈉|鹼洗|酸洗|corrosive|strong acid|strong base)/.test(_qPos);
+      const _isSolvent = /(丙酮|甲苯|二甲苯|有機溶劑|去漬油|天拿水|乙酸乙酯|溶劑|acetone|toluene|solvent)/.test(_qPos);
+      const _isUv = /(戶外|日曬|紫外線|uv|耐候|抗老化|outdoor|sunlight|weathering)/.test(_qPos);
+      const _isV0 = /(v-0|v0|ul94|阻燃|防火|電池包|高壓絕緣|flame retardant|fireproof|battery pack)/.test(_qPos);
+
+      if (/(?:非|不是|不接觸|無|non[-\s]?|not\s+(?:for\s+)?)(?:食品接觸|食品|食安|food)/.test(_qRaw) && !_isFood && (_uid === "RPP" || _uid === "RPET")) {
+        for (let i = blockers.length - 1; i >= 0; i--) {
+          if (blockers[i].includes("食品")) blockers.splice(i, 1);
+        }
+        for (let i = redFlags.length - 1; i >= 0; i--) {
+          if (redFlags[i].includes(id) && redFlags[i].includes("食品")) redFlags.splice(i, 1);
+        }
+      }
+
+      let _msg = "";
+      if ((_isFood || _isInfant || _isMedical) && (_uid === "RPP" || _uid === "RPET")) {
+        _msg = `【法規與來源紅燈攔截】${id} 為工業級消費後再生料（PCR），原廠 TDS 明確禁止用於食品接觸、嬰幼兒用品與醫療器材。`;
+      } else if (_isInfant && _uid === "PC") {
+        _msg = "【法規與食安紅燈攔截】聚碳酸酯（PC）具雙酚 A（BPA）溶出風險，依台灣 TFDA 與歐盟規範禁止用於嬰幼兒奶瓶。";
+      } else if ((_isFood || _isInfant) && _uid === "PVC") {
+        _msg = "【法規與食安紅燈攔截】聚氯乙烯（PVC）含塑化劑及氯乙烯單體遷移疑慮，嚴禁直接接觸食品與嬰幼兒用品。";
+      } else if ((_isFood || _isInfant) && _isHot && _uid === "PS") {
+        _msg = "【法規與食安紅燈攔截】聚苯乙烯（PS）耐熱僅 80–90°C 且遇熱水／油脂易釋出苯乙烯單體，不適用熱食與嬰幼兒餐具。";
+      } else if (_isMedical && ["RPP", "RPET", "ABS", "PS", "PVC", "POM", "PMMA"].includes(_uid)) {
+        _msg = `【醫療合規紅燈攔截】一般工業級 ${id} 缺乏 ISO 10993 生物相容性與 USP Class VI 認證，嚴禁直接用於醫療接觸。`;
+      } else if ((_isHot || _isInfant) && _uid === "PLA") {
+        _msg = "【熱力學工況紅燈攔截】聚乳酸（PLA）熱變形溫度（HDT）僅約 55°C，無法承受沸水或蒸氣高溫消毒（>100°C）。";
+      } else if (_isHot && ["LDPE", "PET", "PVC", "PS", "PMMA", "ABS"].includes(_uid)) {
+        _msg = `【熱力學工況紅燈攔截】${id} 熱變形溫度低於沸水／蒸氣滅菌門檻（100–121°C），高溫消毒極易軟化變形。`;
+      } else if (_isExtremeHeat && ["PE", "HDPE", "LDPE", "PP", "RPP", "PET", "RPET", "PS", "PVC", "PLA", "ABS", "PMMA", "POM", "PC"].includes(_uid)) {
+        _msg = `【極端耐熱紅燈攔截】${id} 長期使用溫度與 HDT 遠低於 150–200°C 極端高溫工況（建議改選 PEEK、PPS 或 PTFE）。`;
+      } else if (_isAcidBase && ["PA", "PA6", "PA66", "PC", "PET", "RPET", "PLA", "POM"].includes(_uid)) {
+        _msg = `【化學相容性紅燈攔截】${id} 遇強酸或強鹼高溫易發生水解斷鏈與脆裂（建議改選 PTFE、PP 或 HDPE）。`;
+      } else if (_isSolvent && ["PS", "ABS", "PC", "PMMA", "PVC"].includes(_uid)) {
+        _msg = `【有機溶劑紅燈攔截】非結晶性 ${id} 接觸丙酮、甲苯等有機溶劑極易發生溶劑應力開裂（ESC）或溶脹。`;
+      } else if (_isUv && ["PP", "RPP", "PA", "PA6", "PA66", "ABS", "POM", "PLA"].includes(_uid)) {
+        _msg = `【戶外耐候紅燈攔截】未改質基礎級 ${id} 缺乏抗 UV 穩定劑，戶外長期日曬易光氧化黃變粉化。`;
+      } else if (_isV0 && ["PE", "HDPE", "LDPE", "PP", "RPP", "PS", "PMMA", "PLA", "POM"].includes(_uid)) {
+        _msg = `【防火阻燃紅燈攔截】未阻燃通用級 ${id} 屬 UL94 HB 易燃等級，不符合 UL94 V-0 高壓電氣與防火規範。`;
+      }
+
+      if (_msg && !blockers.includes(_msg)) {
+        blockers.push(_msg);
+        const _rf = `紅燈攔截（${id}）— ${_msg.replace("【", "").replace("】", "：")}`;
+        if (!redFlags.includes(_rf)) redFlags.push(_rf);
+      }
+    })(); else if (!isFoodApproved) {
           blockers.push("法規未確認 (MISSING)：缺乏 FDA / EU 10/2011 食品認證紀錄");
         } else {
           score += 14;
