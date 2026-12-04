@@ -2,6 +2,16 @@
 <html lang="en">
 
 <head>
+<script id="mi-sources-default-zh">
+  try {
+    if (!localStorage.getItem("mi_lang") && !localStorage.getItem("lang") && !localStorage.getItem("language")) {
+      localStorage.setItem("mi_lang", "zh");
+      localStorage.setItem("lang", "zh");
+      localStorage.setItem("language", "zh");
+    }
+  } catch (e) {}
+</script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Data Sources — Material Intelligence</title>

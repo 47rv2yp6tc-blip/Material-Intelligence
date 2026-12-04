@@ -72,7 +72,7 @@
       const txt = (el.textContent || "").trim();
       if (
         (txt.startsWith("一鍵體驗 AI 智慧選材情境") || txt.startsWith("Quick AI Selection Scenarios")) &&
-        txt.length < 180
+        txt.length < 320
       ) {
         el.style.display = "none";
       }
@@ -559,3 +559,50 @@ function searchMaterials() {
 }
 
 loadMaterials();
+
+/* === MI_ANALYSIS_URL_BRIDGE_START === */
+(function() {
+  if (window.__miAnalysisBridgeLoaded) return;
+  window.__miAnalysisBridgeLoaded = true;
+
+  function initAnalysisUrlBridge() {
+    const path = (window.location && window.location.pathname) || "";
+    if (!path.includes("analysis")) return;
+
+    const params = new URLSearchParams(window.location.search || "");
+    const q = (params.get("q") || "").trim();
+    const matsRaw = (params.get("materials") || "").trim();
+
+    if (matsRaw) {
+      const wanted = new Set(matsRaw.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean));
+      setTimeout(() => {
+        document.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+          const val = String(cb.value || cb.getAttribute("data-id") || "").toUpperCase();
+          if (val && wanted.has(val) && !cb.checked) {
+            cb.click();
+          }
+        });
+      }, 450);
+    }
+
+    if (q) {
+      setTimeout(() => {
+        const inp = document.querySelector("textarea, input[type='text']");
+        const runBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+          (b.textContent || "").includes("執行 AI 風險評估") || (b.textContent || "").includes("Run AI")
+        );
+        if (inp) {
+          inp.value = q;
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        if (runBtn) {
+          runBtn.click();
+        }
+      }, 500);
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAnalysisUrlBridge);
+  else initAnalysisUrlBridge();
+})();
+/* === MI_ANALYSIS_URL_BRIDGE_END === */
