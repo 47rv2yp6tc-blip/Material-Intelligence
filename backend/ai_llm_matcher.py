@@ -25,6 +25,7 @@ DATA_PATH = SEED_MATERIALS_PATH if SEED_MATERIALS_PATH.exists() else (
 )
 API_BASE = "https" + "://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODELS = [
+    "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
     "gemini-flash-lite-latest",
     "gemma-3-27b-it",

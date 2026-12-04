@@ -1822,6 +1822,68 @@ function renderAiReportResult(data, queryText = "") {
     applyRecommendedMaterialsToWorkbench(safeRecIds, queryText);
 }
 
+function hydrateHomepageAiApplyPayload() {
+    const params = new URLSearchParams(window.location.search);
+    const shouldApply = params.get("apply") === "1";
+    const urlQuery = (params.get("q") || "").trim();
+    const urlMats = (params.get("materials") || "").split(",").map(s => s.trim()).filter(Boolean);
+
+    let stored = null;
+    try {
+        const raw = localStorage.getItem("mi_ai_apply_payload");
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && (!parsed.ts || Date.now() - parsed.ts < 600000)) {
+                stored = parsed;
+            }
+        }
+    } catch (e) {}
+
+    if (!shouldApply && !stored) return;
+
+    let attempts = 0;
+    const timer = setInterval(() => {
+        attempts += 1;
+        if (Array.isArray(materials) && materials.length > 0) {
+            clearInterval(timer);
+            const q = (stored && stored.query) || urlQuery;
+            if (q && aiQueryInput) aiQueryInput.value = q;
+            const riskInp = document.getElementById("mi-v4-risk-query");
+            if (q && riskInp) riskInp.value = q;
+
+            if (stored && stored.data && Array.isArray(stored.data.recommendations)) {
+                renderAiReportResult(stored.data, q);
+                try { localStorage.removeItem("mi_ai_apply_payload"); } catch (e) {}
+            } else if (urlMats.length > 0) {
+                applyRecommendedMaterialsToWorkbench(urlMats, q);
+                if (q) runAiRecommendation(q);
+            }
+
+            const targetEl = params.get("focus") === "risk"
+                ? document.getElementById("aiReportResult")
+                : document.getElementById("propertyChartResult");
+            if (targetEl) {
+                setTimeout(() => targetEl.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+            }
+        } else if (attempts > 40) {
+            clearInterval(timer);
+        }
+    }, 150);
+}
+
+window.addEventListener("mi-apply-ai-payload", (e) => {
+    const detail = e && e.detail;
+    if (!detail || !detail.data) return;
+    if (detail.query && aiQueryInput) aiQueryInput.value = detail.query;
+    renderAiReportResult(detail.data, detail.query || "");
+});
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hydrateHomepageAiApplyPayload);
+} else {
+    hydrateHomepageAiApplyPayload();
+}
+
 /**
  * Event listeners.
  */

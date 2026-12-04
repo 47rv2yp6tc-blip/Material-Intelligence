@@ -32,7 +32,16 @@
       blockedBadge: "0 分 · 法規禁用",
       scoreUnit: "分",
       specsPrefix: "實測關鍵指標：",
-      tdsLink: "檢視原廠 TDS 完整規格與法規溯源（新分頁）↗"
+      tdsLink: "檢視原廠 TDS 完整規格與法規溯源（新分頁）↗",
+      applyBtnPrefix: "📊 一鍵套用推薦材料（",
+      applyBtnSuffix: "）至比較圖表與風險評估表",
+      appliedToast: "已套用至比較圖表與第 4 節風險評估表 ✓",
+      riskPillPrefix: "風險因子：",
+      redFlagTitle: "法規與安全紅燈攔截警示 (Hard Compliance Gate)",
+      summaryLabel: "AI 工程風險評估總結：",
+      missingTitle: "TDS 缺漏未公開項目（可追溯不推估）：",
+      engineGemini: "Gemini AI 可追溯風控引擎",
+      engineFallback: "本地確定性 TDS 風控備援引擎"
     },
     en: {
       title: "AI Engineering Semantic Material Matcher (LLM + Verified OEM TDS)",
@@ -52,7 +61,16 @@
       blockedBadge: "0 pts · Regulatory Blocked",
       scoreUnit: "pts",
       specsPrefix: "Verified Key Specs: ",
-      tdsLink: "Inspect OEM TDS Specs & Provenance (New Tab) ↗"
+      tdsLink: "Inspect OEM TDS Specs & Provenance (New Tab) ↗",
+      applyBtnPrefix: "📊 Apply Recommended (",
+      applyBtnSuffix: ") to Comparison Chart & Risk Table",
+      appliedToast: "Applied to Chart & Section 4 Risk Assessment ✓",
+      riskPillPrefix: "Risk Factor: ",
+      redFlagTitle: "Hard Compliance Gate & Safety Red Flags",
+      summaryLabel: "AI Engineering Risk Summary: ",
+      missingTitle: "TDS Missing / Unreported Fields (Strict No-Estimation):",
+      engineGemini: "Gemini AI Traceable Risk Engine",
+      engineFallback: "Deterministic OEM TDS Fallback Engine"
     }
   };
 
@@ -190,7 +208,38 @@
     return modal;
   }
 
-  function openAiModal(queryText, bodyHtml, chartUrl) {
+  function triggerApplyToChartAndRisk(payloadObj, btnEl) {
+    const t = I18N_TOP[currentLang] || I18N_TOP.zh;
+    const q = (payloadObj && payloadObj.query) || "";
+    const safeIds = (payloadObj && payloadObj.safeRecIds) || [];
+    const targetUrl = `analysis.html?q=${encodeURIComponent(q)}${safeIds.length ? `&materials=${encodeURIComponent(safeIds.join(","))}` : ""}&apply=1`;
+
+    try {
+      localStorage.setItem("mi_ai_apply_payload", JSON.stringify({
+        query: q,
+        data: payloadObj ? payloadObj.data : null,
+        safeRecIds: safeIds,
+        ts: Date.now()
+      }));
+    } catch (e) {}
+
+    if (btnEl) btnEl.textContent = t.appliedToast;
+
+    const isOnAnalysis = /analysis\.html$/i.test(window.location.pathname) && document.getElementById("aiReportResult");
+    if (isOnAnalysis) {
+      const modal = document.getElementById("aiResultModal");
+      if (modal) modal.style.display = "none";
+      document.body.style.overflow = "";
+      window.dispatchEvent(new CustomEvent("mi-apply-ai-payload", { detail: payloadObj }));
+      const chartEl = document.getElementById("propertyChartResult");
+      if (chartEl) chartEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    window.location.href = targetUrl;
+  }
+
+  function openAiModal(queryText, bodyHtml, chartUrl, applyPayload) {
     const modal = ensureAiModalElement();
     const t = I18N_TOP[currentLang] || I18N_TOP.zh;
     const titleEl = document.getElementById("aiModalTitleText");
@@ -205,11 +254,27 @@
     if (bodyEl) {
       bodyEl.innerHTML = bodyHtml;
       bodyEl.scrollTop = 0;
+      const topApplyBtn = bodyEl.querySelector("#aiModalTopApplyChartBtn");
+      if (topApplyBtn && applyPayload) {
+        topApplyBtn.addEventListener("click", () => triggerApplyToChartAndRisk(applyPayload, topApplyBtn));
+      }
     }
     if (noteEl) noteEl.textContent = t.modalFooterNote;
     if (chartEl) {
       chartEl.textContent = t.modalChartBtn;
       if (chartUrl) chartEl.href = chartUrl;
+      chartEl.onclick = (e) => {
+        if (applyPayload) {
+          try {
+            localStorage.setItem("mi_ai_apply_payload", JSON.stringify({
+              query: applyPayload.query || "",
+              data: applyPayload.data || null,
+              safeRecIds: applyPayload.safeRecIds || [],
+              ts: Date.now()
+            }));
+          } catch (err) {}
+        }
+      };
     }
     if (botBtn) botBtn.textContent = t.modalCloseBtn;
 
@@ -583,40 +648,89 @@
             };
           }
 
-          const matIds = norm.recs.map((r) => extractMaterialIdFromObj(r)).filter(Boolean);
-          const chartUrl = `analysis.html?q=${encodeURIComponent(q)}${matIds.length ? `&materials=${encodeURIComponent(matIds.join(","))}` : ""}`;
+          const safeRecIds = norm.recs
+            .filter((r) => !(r && (r.status === "blocked" || r.blocked === true || r.is_blocked === true || r.allowed === false || Number(r.score) === 0)))
+            .map((r) => extractMaterialIdFromObj(r))
+            .filter(Boolean);
+          const allMatIds = norm.recs.map((r) => extractMaterialIdFromObj(r)).filter(Boolean);
+          const targetIds = safeRecIds.length ? safeRecIds : allMatIds;
+          const chartUrl = `analysis.html?q=${encodeURIComponent(q)}${targetIds.length ? `&materials=${encodeURIComponent(targetIds.join(","))}` : ""}&apply=1`;
 
-          let html = "";
-          if (norm.summary) {
-            html += `<div style="margin-bottom:12px;padding:10px 14px;border-radius:10px;background:rgba(30,41,59,0.85);border:1px solid rgba(56,189,248,0.32);color:#e2e8f0;font-size:0.88rem;line-height:1.55;">
-              <strong style="color:#38bdf8;">${_escAiHtml(t.reqHeader)}</strong>${_escAiHtml(norm.summary)}
+          const normalizedPayload = {
+            engine: data.engine || "gemini-llm",
+            model: data.model || detectedModelName || "gemini-3.8-flash",
+            interpreted_requirements: Array.isArray(data.interpreted_requirements) ? data.interpreted_requirements : [],
+            engineering_summary: norm.summary || data.engineering_summary || "",
+            red_flags: norm.alerts || [],
+            recommendations: norm.recs.map((r) => {
+              const cid = extractMaterialIdFromObj(r);
+              const isBlk = Boolean(r && (r.status === "blocked" || r.blocked === true || r.is_blocked === true || r.allowed === false || Number(r.score) === 0));
+              return {
+                material_id: cid,
+                material_name: String((r && (r.material_name || r.name || r.full_name)) || cid),
+                grade: String((r && (r.grade || r.commercial_grade)) || ""),
+                score: isBlk ? 0 : Number(r.score ?? r.match_score ?? r.suitability_score ?? 80),
+                status: isBlk ? "blocked" : "recommended",
+                key_specs: formatSpecsValue(r && (r.key_specs || r.specs || r.properties || r.matched_properties)),
+                rationale: String((r && (r.rationale || r.reason || r.explanation || r.summary || r.description)) || ""),
+                missing_warnings: Array.isArray(r && r.missing_warnings) ? r.missing_warnings : []
+              };
+            })
+          };
+
+          const isGemini = normalizedPayload.engine === "gemini-llm";
+          const reqTags = normalizedPayload.interpreted_requirements;
+
+          let html = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="padding:4px 10px;border-radius:999px;font-size:0.78rem;font-weight:700;background:${isGemini ? "rgba(6,95,70,0.65)" : "rgba(30,41,59,0.9)"};color:${isGemini ? "#6ee7b7" : "#93c5fd"};border:1px solid ${isGemini ? "rgba(52,211,153,0.5)" : "rgba(148,163,184,0.35)"};">
+                ${_escAiHtml(isGemini ? `${t.engineGemini} (${normalizedPayload.model})` : t.engineFallback)}
+              </span>
+              ${reqTags.map((tag) => `<span style="padding:3px 9px;border-radius:999px;font-size:0.76rem;background:rgba(15,23,42,0.9);color:#7dd3fc;border:1px solid rgba(56,189,248,0.32);">${_escAiHtml(t.riskPillPrefix + tag)}</span>`).join("")}
+            </div>
+            ${safeRecIds.length ? `<button id="aiModalTopApplyChartBtn" type="button" style="padding:8px 14px;border-radius:9px;border:1px solid rgba(45,212,191,0.55);background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#ffffff;font-weight:700;font-size:0.83rem;cursor:pointer;box-shadow:0 4px 14px rgba(13,148,136,0.35);">${_escAiHtml(t.applyBtnPrefix + safeRecIds.join("、") + t.applyBtnSuffix)}</button>` : ""}
+          </div>`;
+
+          if (normalizedPayload.red_flags.length > 0) {
+            html += `<div style="margin-bottom:12px;padding:12px 14px;border-radius:10px;background:rgba(127,29,29,0.52);border:1px solid rgba(248,113,113,0.75);color:#fecaca;">
+              <div style="font-size:0.9rem;font-weight:800;color:#fca5a5;margin-bottom:6px;">🚨 ${_escAiHtml(t.redFlagTitle)}</div>
+              <ul style="margin:0 0 0 18px;padding:0;font-size:0.85rem;line-height:1.55;">
+                ${normalizedPayload.red_flags.map((al) => `<li>${_escAiHtml(al)}</li>`).join("")}
+              </ul>
             </div>`;
           }
-          norm.alerts.forEach((al) => {
-            html += `<div style="margin-bottom:12px;padding:11px 14px;border-radius:10px;background:rgba(127,29,29,0.52);border:1px solid rgba(248,113,113,0.72);color:#fecaca;font-size:0.88rem;font-weight:700;line-height:1.5;">🚨 ${_escAiHtml(al)}</div>`;
-          });
+
+          if (normalizedPayload.engineering_summary) {
+            html += `<div style="margin-bottom:14px;padding:11px 14px;border-radius:8px;background:rgba(30,41,59,0.88);border-left:4px solid #38bdf8;color:#e2e8f0;font-size:0.88rem;line-height:1.6;">
+              <strong style="color:#7dd3fc;">${_escAiHtml(t.summaryLabel)}</strong>${_escAiHtml(normalizedPayload.engineering_summary)}
+            </div>`;
+          }
 
           html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;">`;
-          norm.recs.forEach((r) => {
-            const cid = extractMaterialIdFromObj(r);
-            const cname = String((r && (r.material_name || r.name || r.full_name)) || cid);
-            const isBlocked = Boolean(
-              r && (r.status === "blocked" || r.blocked === true || r.is_blocked === true || r.allowed === false || Number(r.score) === 0)
-            );
-            const rawScore = r ? (r.score ?? r.match_score ?? r.suitability_score ?? r.final_score) : null;
-            const score = rawScore != null ? rawScore : (isBlocked ? 0 : "-");
-            const rationale = (r && (r.rationale || r.reason || r.explanation || r.summary || r.description || r.comment)) || "";
-            const specsStr = formatSpecsValue(r && (r.key_specs || r.specs || r.properties || r.matched_properties));
+          normalizedPayload.recommendations.forEach((r, idx) => {
+            const cid = r.material_id;
+            const cname = r.material_name;
+            const isBlocked = r.status === "blocked" || Number(r.score) === 0;
             const perMat = window.renderMaterialAiAnalysisBlock ? window.renderMaterialAiAnalysisBlock(r, q) : "";
+            const missingList = Array.isArray(r.missing_warnings) ? r.missing_warnings : [];
 
-            html += `<div style="padding:15px;border-radius:12px;background:#0b1120;border:1px solid ${isBlocked ? "rgba(248,113,113,0.68)" : "rgba(56,189,248,0.38)"};color:#e2e8f0;display:flex;flex-direction:column;justify-content:space-between;">
+            html += `<div style="padding:15px;border-radius:12px;background:#0b1120;border:1.5px solid ${isBlocked ? "rgba(239,68,68,0.75)" : "rgba(56,189,248,0.38)"};color:#e2e8f0;display:flex;flex-direction:column;justify-content:space-between;">
               <div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-                  <div><span style="font-size:1.08rem;font-weight:800;color:#f8fafc;">${_escAiHtml(cid)}</span><span style="font-size:0.85rem;color:#94a3b8;margin-left:6px;">${_escAiHtml(cname)}</span></div>
-                  <span style="padding:3px 11px;border-radius:999px;background:${isBlocked ? "#7f1d1d" : "#0369a1"};color:#fff;font-weight:700;font-size:0.82rem;">${isBlocked ? _escAiHtml(t.blockedBadge) : `${_escAiHtml(score)} ${_escAiHtml(t.scoreUnit)}`}</span>
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                  <div>
+                    <div style="font-size:1.04rem;font-weight:800;color:${isBlocked ? "#fca5a5" : "#f8fafc"};">
+                      ${isBlocked ? `[紅燈禁用] ${_escAiHtml(cid)} — ${_escAiHtml(cname)}` : `#${idx + 1} ${_escAiHtml(cid)} — ${_escAiHtml(cname)}（${_escAiHtml(r.score)} ${_escAiHtml(t.scoreUnit)}）`}
+                    </div>
+                    ${r.grade ? `<span style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:700;background:${isBlocked ? "#450a0a" : "#1e293b"};color:${isBlocked ? "#fecaca" : "#93c5fd"};border:1px solid ${isBlocked ? "rgba(248,113,113,0.45)" : "rgba(148,163,184,0.3)"};">${_escAiHtml(r.grade)}</span>` : ""}
+                  </div>
+                  <span style="padding:3px 11px;border-radius:999px;background:${isBlocked ? "#7f1d1d" : "#0369a1"};color:#fff;font-weight:700;font-size:0.8rem;white-space:nowrap;">${isBlocked ? _escAiHtml(t.blockedBadge) : `${_escAiHtml(r.score)} ${_escAiHtml(t.scoreUnit)}`}</span>
                 </div>
-                ${rationale ? `<p style="margin:0 0 8px 0;font-size:0.88rem;line-height:1.55;color:#cbd5e1;">${_escAiHtml(rationale)}</p>` : ""}
-                ${specsStr ? `<div style="font-size:0.81rem;color:#7dd3fc;margin-bottom:6px;">${_escAiHtml(t.specsPrefix)}${_escAiHtml(specsStr)}</div>` : ""}
+                ${r.key_specs ? `<div style="font-size:0.82rem;color:#7dd3fc;margin-bottom:7px;font-weight:600;">${_escAiHtml(t.specsPrefix)}${_escAiHtml(r.key_specs)}</div>` : ""}
+                ${r.rationale ? `<p style="margin:0 0 8px 0;font-size:0.88rem;line-height:1.58;color:#cbd5e1;">${_escAiHtml(r.rationale)}</p>` : ""}
+                ${missingList.length > 0 ? `<div style="margin:8px 0;padding:8px 11px;border-radius:8px;background:rgba(120,53,15,0.32);border:1px solid rgba(251,191,36,0.45);color:#fde68a;font-size:0.81rem;">
+                  <strong>⚠️ ${_escAiHtml(t.missingTitle)}</strong>
+                  <ul style="margin:4px 0 0 16px;padding:0;line-height:1.45;">${missingList.map((w) => `<li>${_escAiHtml(w)}</li>`).join("")}</ul>
+                </div>` : ""}
                 ${perMat}
               </div>
               <div style="margin-top:11px;padding-top:9px;border-top:1px solid rgba(148,163,184,0.16);"><a href="material.html?id=${encodeURIComponent(cid)}" target="_blank" rel="noopener" style="color:#38bdf8;font-size:0.83rem;font-weight:600;text-decoration:none;">${_escAiHtml(t.tdsLink)}</a></div>
@@ -624,7 +738,7 @@
           });
           html += `</div>`;
 
-          openAiModal(q, html, chartUrl);
+          openAiModal(q, html, chartUrl, { query: q, data: normalizedPayload, safeRecIds });
         } catch (err) {
           const errHtml = `<div style="padding:12px 14px;border-radius:10px;background:rgba(127,29,29,0.45);border:1px solid rgba(248,113,113,0.6);color:#fecaca;font-size:0.9rem;">Error: ${_escAiHtml(err.message || err)}</div>`;
           openAiModal(q, errHtml, "analysis.html");
