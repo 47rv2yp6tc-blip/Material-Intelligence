@@ -15,11 +15,11 @@
 <!-- MI_TOP_BLACK_CARD_START -->
   <section id="aiSmartMatcherSection" style="display:block;max-width:1160px;width:calc(100% - 32px);margin:14px auto 12px auto;padding:18px 22px;background:linear-gradient(135deg,#0b1120 0%,#162033 100%);border:1px solid rgba(56,189,248,0.35);border-radius:14px;box-shadow:0 14px 34px rgba(2,6,23,0.28);position:relative;z-index:40;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-      <div style="font-size:1.05rem;font-weight:700;color:#38bdf8;letter-spacing:0.01em;">
+      <div id="aiEngineTitleText" style="font-size:1.05rem;font-weight:700;color:#38bdf8;letter-spacing:0.01em;">
         AI 工程語意選材引擎（LLM + 真實原廠 TDS 零幻覺檢索）
       </div>
       <div id="aiEngineStatusBadge" style="font-size:0.78rem;font-weight:600;padding:4px 12px;border-radius:999px;background:rgba(16,185,129,0.14);color:#34d399;border:1px solid rgba(52,211,153,0.38);">
-        Gemini AI 已就緒 (gemini-3.8-flash) · 14 類真實 TDS
+        Gemini AI 已就緒 · 14 類真實 TDS
       </div>
     </div>
     <div style="display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;">
@@ -34,11 +34,25 @@
         清除
       </button>
     </div>
+    <div id="aiQuickChipsRow" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
+      <span id="aiQuickChipsLabel" style="font-size:0.78rem;color:#94a3b8;font-weight:600;">一鍵測試情境：</span>
+      <button type="button" class="ai-demo-chip" data-chip="guardrail"
+        style="font-size:0.78rem;padding:4px 11px;border-radius:999px;border:1px solid rgba(248,113,113,0.45);background:rgba(127,29,29,0.28);color:#fecaca;cursor:pointer;font-weight:600;">
+        🛡️ 食安防注入測試：rPP 嬰兒奶瓶
+      </button>
+      <button type="button" class="ai-demo-chip" data-chip="coldfood"
+        style="font-size:0.78rem;padding:4px 11px;border-radius:999px;border:1px solid rgba(56,189,248,0.38);background:rgba(14,116,144,0.24);color:#bae6fd;cursor:pointer;font-weight:600;">
+        ❄️ 低溫冷凍＋食安：-20°C 冰淇淋盒
+      </button>
+      <button type="button" class="ai-demo-chip" data-chip="industrial"
+        style="font-size:0.78rem;padding:4px 11px;border-radius:999px;border:1px solid rgba(52,211,153,0.38);background:rgba(6,78,59,0.28);color:#a7f3d0;cursor:pointer;font-weight:600;">
+        ♻️ 工業再生對照：高剛性物流棧板
+      </button>
+    </div>
     <div id="aiMatchResults" style="display:none;margin-top:14px;"></div>
   </section>
 <!-- MI_TOP_BLACK_CARD_END -->
-
-    <nav class="navbar">
+<nav class="navbar">
         <a href="index.html" class="logo">Material Intelligence</a>
         <div class="nav-right">
             <div class="nav-links">
@@ -60,7 +74,7 @@
         </h1>
 
         <p>
-            整合 SQLite 材料物性治理與零幻覺 AI 輔助分析，提供多材料比較、
+            整合 Turso 雲端 SQLite 物性治理與零幻覺 AI 輔助分析，提供多材料比較、
             缺漏風險警示與人工審核閉環。
         </p>
 
@@ -69,7 +83,7 @@
             <input
                 type="text"
                 id="materialSearch"
-                placeholder="搜尋材料代號、名稱或分類（例如 PET、rPP、Polyester）..."
+                placeholder="依材料代號或物性關鍵字即時過濾下方 14 類卡片（例如：PET、PA66、耐高溫）"
                 oninput="searchMaterials()"
             >
 
