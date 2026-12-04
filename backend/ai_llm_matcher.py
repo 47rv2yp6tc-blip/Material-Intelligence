@@ -668,7 +668,7 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         f"1. ONLY use materials from OEM TDS DATABASE. Valid material_id values: [{valid_ids_str}].\n"
         "2. NEVER estimate any property marked MISSING; note it in missing_warnings if relevant.\n"
         "3. Infer implicit requirements (dishwasher -> heat/hydrolysis/FDA; drop-resistant -> notched impact; electronics -> UL94 V-0).\n"
-        "4. If food/beverage/tableware contact is implied, ALWAYS mark rPP as status='blocked', score=0, and warn in red_flags.\n"
+        "4. If food/beverage/tableware contact is implied, ALWAYS mark rPP as status='blocked', score=0, and warn in red_flags. If acidic beverage (弱酸/果汁/碳酸) + hot water is implied, mark POM as status='blocked' (acid hydrolysis / formaldehyde release risk) and prioritize food-grade PP and HDPE.\n"
         "5. If query has Chinese, reply strictly in Taiwan Traditional Chinese (台灣繁體中文，嚴禁出現任何簡體中文字符), else English. Keep rationale concise (1-2 sentences).\n"
         "6. Output STRICT JSON matching this exact example structure:\n"
         '{"interpreted_requirements":["耐熱100°C以上","食品接觸合規"],"engineering_summary":"建議採用耐高溫食品級材料。",'
