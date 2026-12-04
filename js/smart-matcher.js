@@ -695,12 +695,12 @@ window.renderMaterialAiAnalysisBlock = function(rec, fallbackQuery) {
       candidateBlocks.forEach(function(box) {
         if (box.querySelector(".ai-per-material-box")) return;
         const rawText = box.textContent || "";
-        const tokens = rawText.match(/(rPP|rPET|PA66|PA6|HDPE|PMMA|PEEK|PET|ABS|POM|PBT|PLA|PP|PC)/g);
+        const tokens = rawText.match(/\b(rPP|rPET|PA66|PA6|HDPE|PMMA|PEEK|PET|ABS|POM|PBT|PLA|PP|PC)\b/g);
         if (!tokens || !tokens.length) return;
         const cid = tokens[0].toUpperCase();
         if (!VALID_IDS.has(cid)) return;
 
-        const isBlocked = /禁用|blocked|0\s*分/i.test(rawText);
+        const isBlocked = /禁用|blocked|\b0\s*分/i.test(rawText);
         const rec = latestRecMap[cid] || {
           material_id: cid,
           id: cid,
