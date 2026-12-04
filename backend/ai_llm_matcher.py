@@ -37,6 +37,88 @@ class AIMatchRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=1200)
 
 
+def _build_per_material_ai_analysis(mat: dict, query: str, status: str, rationale: str, key_specs: str) -> dict:
+    """支援 14 大高分子與 11 大領域詞交叉比對、否定詞過濾的逐材四維度 AI 工程分析引擎。"""
+    cid = str(mat.get("id") or "").upper()
+    mname = str(mat.get("name") or cid)
+    q_raw = str(query or "").lower()
+    q_pos = re.sub(
+        r"(?:非|不是|不接觸|無|免|不需|不用|無需|non[-\s]?|not\s+(?:for\s+)?)(?:食品接觸|食品|食安|餐具|奶瓶|醫療器材|醫療|醫材|嬰幼兒|嬰兒|蒸氣消毒|高溫消毒|高溫滅菌|蒸氣|消毒|滅菌|高溫|沸水|阻燃|防火|戶外|紫外線|food|medical|infant|baby|steriliz\w*|flame|uv)+",
+        " ",
+        q_raw,
+    )
+
+    domains = {
+        "food": any(k in q_pos for k in ("食品", "食安", "餐具", "容器", "水壺", "吸管", "飲料", "冰淇淋", "便當", "保鮮", "food", "beverage", "bottle", "tableware", "container", "fda")),
+        "infant": any(k in q_pos for k in ("嬰兒", "嬰幼兒", "奶瓶", "奶嘴", "寶寶", "學飲杯", "兒童餐具", "infant", "baby", "toddler", "bpa")),
+        "medical": any(k in q_pos for k in ("醫療", "醫材", "注射器", "導管", "手術", "植入", "藥品", "無菌", "生物相容", "medical", "healthcare", "syringe", "catheter", "10993", "pharma")),
+        "cold": any(k in q_pos for k in ("低溫", "冷凍", "冷藏", "冰淇淋", "冰品", "寒帶", "冷鏈", "-18", "-20", "-40", "cold", "freeze", "frozen", "ice cream", "cryogenic")),
+        "hot": any(k in q_pos for k in ("高溫", "耐熱", "熱水", "沸水", "蒸氣", "消毒", "滅菌", "微波", "熱灌裝", "熱湯", "熱飲", "hot", "boiling", "steriliz", "autoclave", "microwave")),
+        "chem": any(k in q_pos for k in ("化學", "強酸", "強鹼", "酸鹼", "腐蝕", "溶劑", "酒精", "丙酮", "油品", "清潔劑", "chemical", "acid", "alkali", "corrosion", "solvent", "acetone", "alcohol")),
+        "uv": any(k in q_pos for k in ("戶外", "室外", "紫外線", "抗uv", "日曬", "耐候", "陽光", "outdoor", "uv", "sunlight", "weathering")),
+        "flame": any(k in q_pos for k in ("阻燃", "防火", "耐燃", "ul94", "v-0", "v0", "充電樁", "電池", "連接器", "高壓", "絕緣", "flame", "fire", "ev", "battery", "electrical")),
+        "mech": any(k in q_pos for k in ("結構件", "高強度", "高剛性", "齒輪", "軸承", "耐磨", "抗疲勞", "汽車", "底盤", "機構", "structural", "gear", "bearing", "wear", "fatigue", "automotive")),
+        "optical": any(k in q_pos for k in ("透明", "高透明", "光學", "透光", "鏡片", "燈罩", "展示", "transparent", "optical", "clear", "clarity", "lens")),
+        "eco": any(k in q_pos for k in ("再生", "回收", "減碳", "循環", "棧板", "物流", "recycled", "pcr", "pallet", "industrial")),
+    }
+    labels = {
+        "food": "食品接觸", "infant": "嬰幼兒安全", "medical": "醫療級生醫",
+        "cold": "低溫冷凍", "hot": "高溫／滅菌", "chem": "耐化學腐蝕",
+        "uv": "戶外耐候 UV", "flame": "阻燃防火 UL94", "mech": "高負載耐磨結構",
+        "optical": "高透明光學", "eco": "循環減碳工業",
+    }
+    active_domains = [v for k, v in labels.items() if domains[k]]
+
+    profiles = {
+        "PP": ("密度低（~0.90 g/cm³）具輕量化與成本優勢，高流動性牌號適合薄壁射出成型，水氣阻隔佳且符合食品接觸規範。", "均聚級 PP 玻璃轉移溫度（Tg）約 -10°C 至 0°C，低溫抗衝擊韌性下降，未改質級耐 UV 老化有限。", "薄壁件建議採用高流動牌號並優化冷卻水路；低溫工況應選用抗衝擊共聚級（Copolymer PP）。"),
+        "PLA": ("源自植物澱粉之可堆肥生質高分子，剛性高、光澤度與印刷適性優異，適合常溫或短時低溫硬質容器。", "熱變形溫度（HDT）僅約 55°C 且低溫偏脆，嚴禁熱灌裝、微波加熱或高溫洗碗機清洗。", "成型前須徹底除濕乾燥（< 250 ppm）防止水解降黏，維持均勻模溫確保尺寸安定。"),
+        "HDPE": ("玻璃轉移溫度低至 -120°C，在 -20°C 至 -40°C 冷凍環境仍保有極佳抗衝擊韌性，耐水氣與耐酸鹼化學性均衡。", "結晶度高導致成型收縮率較大（1.5%–2.5%），外觀呈半透明乳白色，不適用於高透明光學包裝。", "適合射出成型密封蓋、厚壁冷凍盒或吹塑瓶身，搭配均勻冷卻水路抑制翹曲變形。"),
+        "PET": ("具備類玻璃高透明度、高剛性與優異氣體／水氣阻隔性，FDA/EU 食品接觸認證完整，品牌視覺呈現佳。", "非結晶瓶用級熱變形溫度僅約 65–70°C，高溫熱水易發生熱收縮變形；加工前對微量水分極為敏感。", "加工前必須 160°C 深度除濕乾燥（< 50 ppm），若需提升耐熱須採用結晶化 CPET 工藝。"),
+        "RPP": ("具減碳循環效益與接近原生 PP 的基本剛性，僅適用於非食品、非醫療之一般工業物流或結構件。", "消費後工業再生料（PCR）存在非故意添加物（NIAS）與批次雜質遷移風險，法規與原廠 TDS 嚴禁食品接觸。", "僅限用於托盤、棧板、汽車內外飾或工業外殼，須與食品級產線嚴格隔離防交叉污染。"),
+        "RPET": ("具循環減碳效益與良好剛性／透明度，經認證之食品級再生聚酯可用於冷飲瓶胚與包裝。", "非食品級 rPET 禁止接觸食品，且多次回收後特性黏度（IV）下降、高溫耐熱上限仍受限於 ~65°C。", "加工前須嚴格除濕乾燥（< 50 ppm），食品用途務必查驗 FDA LNO / EFSA 認證文件。"),
+        "ABS": ("具備優良抗衝擊韌性、表面光澤度與尺寸穩定性，易於射出成型與電鍍／噴塗後加工。", "含丁二烯雙鍵易受紫外線照射黃變脆化，且不耐酮類、酯類等強有機溶劑，非食品級牌號禁用於食安接觸。", "成型前需 80°C 乾燥 2–4 小時，避免高剪切過熱導致橡膠相降解。"),
+        "PMMA": ("透光率高達 92% 媲美光學玻璃，耐候抗紫外線極佳，表面硬度與耐刮性優於一般透明塑膠。", "缺口衝擊強度較低（質脆易碎），耐有機溶劑性差，遇酒精或丙酮易產生銀紋應力開裂。", "具吸濕性，加工前須 80°C 充分乾燥，並採用緩慢射速降低殘留內應力。"),
+        "PBT": ("結晶速度快、電氣絕緣強度高、耐溶劑與尺寸安定性優異，適合車用電子連接器與高壓外殼。", "對高溫熱水與強鹼水解敏感，未改質級缺口衝擊強度偏低。", "成型前需 120°C 乾燥 3–4 小時，高負載結構建議選用 30% 玻纖強化牌號。"),
+        "POM": ("高剛性、高疲勞強度與極佳自潤滑耐磨性，尺寸穩定性優異，適合齒輪與精密傳動件。", "不耐強酸與強氧化劑，耐候抗 UV 能力弱，且高溫過熱分解會釋放甲醛氣體。", "嚴禁與 PVC 等含鹵素材料共混加熱（防劇烈分解），料管停留時間不宜過長。"),
+        "PA6": ("韌性佳、抗衝擊與耐磨耗表現優良，加工流動性優於 PA66，適合齒輪與機構件。", "吸濕率較高（平衡吸水後尺寸膨脹、剛性下降），不耐強酸與強氧化劑。", "射出前需 80°C 除濕乾燥，建議進行調濕處理以提升低溫抗衝擊韌性。"),
+        "PA66": ("高機械強度、耐磨耗與優異抗疲勞性，連續耐熱溫度可達 100–120°C 以上。", "醯胺鍵具吸濕性（吸水後尺寸微膨脹、剛性下降），且遇強酸環境易發生水解斷鏈。", "射出前需充分乾燥，精密結構件建議進行調濕處理以穩定最終尺寸與韌性。"),
+        "PC": ("兼具高透明度、高抗衝擊強度與約 130°C 高熱變形溫度，尺寸安定性優異。", "存在雙酚 A（BPA）單體溶出疑慮（嬰幼兒用品法規禁用），且對強鹼清潔劑與有機溶劑耐受度較差。", "加工前需 120°C 預乾燥，模具溫度建議維持 80–110°C 以降低內應力開裂風險。"),
+        "PEEK": ("半結晶高性能特種工程塑膠，連續使用溫度高達 250°C，兼顧超高強度、耐化學腐蝕與 UL94 V-0 阻燃。", "材料單價與模具加工溫度（370–400°C）極高，僅建議用於無法以通用或工程塑膠替代之關鍵零組件。", "需採用高溫專用螺桿與模溫機（模溫 160–200°C）確保充分結晶與最佳耐化學性。"),
+    }
+    fit, risk, proc = profiles.get(cid, (
+        f"{mname}（{cid}）具備符合原廠 TDS 實測之基礎物性組合（{key_specs or '詳見原廠物性表'}），可滿足目標結構功能。",
+        "實際量產前仍須針對終端極端溫度、化學介質接觸時間與長期蠕變載荷進行實件驗證。",
+        "建議依據原廠 TDS 建議熔體溫度與模溫窗口設定成型參數，並確認批號品質追溯文件。",
+    ))
+    fit_l, risk_l, proc_l = [fit], [risk], [proc]
+
+    if domains["cold"]:
+        if cid == "HDPE": fit_l.append("【低溫冷凍加分】超低脆化溫度（-120°C）在 -20°C 以下仍具優異抗跌落韌性。")
+        elif cid in {"PP", "PLA"}: risk_l.append("【低溫脆化警示】低溫下分子鏈段凍結，抗衝擊強度大幅下降，須防冷凍摔落破裂。")
+    if domains["hot"]:
+        if cid in {"PEEK", "PC", "PA66", "PBT"}: fit_l.append("【高溫熱穩加分】高熱變形溫度可耐受熱水清洗或高溫工況而不易軟化變形。")
+        elif cid in {"PLA", "PET", "RPET"}: risk_l.append("【高溫軟化警示】耐熱上限偏低，接觸沸水或蒸氣消毒將產生不可逆熱變形。")
+    if domains["chem"]:
+        if cid in {"PEEK", "PP", "HDPE", "PBT"}: fit_l.append("【耐化學加分】非極性／高結晶結構對酸鹼與多數清潔劑具優異化學惰性。")
+        elif cid in {"PC", "PMMA", "ABS", "PA66", "PA6", "POM"}: risk_l.append("【化學溶劑警示】接觸強酸鹼、酒精或酮類溶劑易發生應力開裂或水解老化。")
+    if domains["uv"]:
+        if cid == "PMMA": fit_l.append("【戶外耐候加分】主鏈抗紫外線能力強，長期日曬不易粉化或大幅黃變。")
+        elif cid in {"ABS", "POM", "PA66", "PA6", "PP"}: proc_l.append("【戶外選型提醒】戶外日曬應用務必指定添加碳黑或 HALS 光穩定劑之耐候級牌號。")
+    if domains["flame"]:
+        if cid == "PEEK": fit_l.append("【阻燃防火加分】本質具 UL94 V-0 自熄難燃特性，符合高安全等級防火與電氣絕緣需求。")
+        else: proc_l.append("【阻燃選型提醒】基礎樹脂屬易燃級，電氣／車用須選用通過 UL94 V-0 認證之無鹵阻燃改質牌號。")
+    if domains["optical"]:
+        if cid in {"PMMA", "PC", "PET", "RPET"}: fit_l.append("【高透明光學加分】非結晶／低結晶結構提供高透光率與清澈外觀展示效果。")
+        else: risk_l.append("【透明度限制】高結晶本色呈半透明或不透明乳白，無法滿足高透明視覺檢視需求。")
+    if domains["mech"] and cid in {"PA66", "PA6", "POM", "PBT", "PEEK", "PC"}:
+        fit_l.append("【高負載結構加分】高抗張強度、剛性與抗疲勞性可承受長期機械應力與摩擦。")
+
+    badge = f"（匹配領域：{'・'.join(active_domains)}）" if active_domains else ""
+    verdict = f"【紅燈禁用】觸發確定性安全護欄強制排除（0 分）{badge}" if status == "blocked" else (
+        f"【綠燈合規】符合嚴格法規與原廠 TDS 邊界{badge}" if (domains["food"] or domains["infant"] or domains["medical"]) else f"【條件通過】符合多工況物性邊界{badge}"
+    )
+    return {"matched_domains": active_domains, "scenario_fit": " ".join(fit_l), "engineering_risk": " ".join(risk_l), "processing_tip": " ".join(proc_l), "compliance_verdict": verdict}
+
 def _load_materials() -> list[dict[str, Any]]:
     raw = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     if isinstance(raw, list):
@@ -576,7 +658,7 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         '{"interpreted_requirements":["耐熱100°C以上","食品接觸合規"],"engineering_summary":"建議採用耐高溫食品級材料。",'
         '"red_flags":["法規紅燈：rPP 禁止用於食品接觸"],"recommendations":['
         '{"material_id":"PPSU","material_name":"Polyphenylsulfone","grade":"Radel R-5000","score":94,'
-        '"status":"recommended","key_specs":"HDT 207°C, FDA/EU 10/2011","rationale":"耐高溫水解且符合食安。","missing_warnings":[]},'
+        '"status":"recommended","key_specs":"HDT 207°C, FDA/EU 10/2011","rationale":"耐高溫水解且符合食安。", "ai_analysis": {"scenario_fit": "針對本工況的物性適配與核心優勢", "engineering_risk": "潛在熱力學/低溫脆化/力學/化學邊界", "processing_tip": "成型工藝與牌號選型建議", "compliance_verdict": "法規認證與風控結論"},"missing_warnings":[]},'
         '{"material_id":"rPP","material_name":"Recycled Polypropylene","grade":"Borcycle RG466MO","score":0,'
         '"status":"blocked","key_specs":"Non-food grade PCR","rationale":"原廠禁止食品接觸。","missing_warnings":[]}]}\n'
         "Return top 4 recommended and up to 2 blocked materials."
