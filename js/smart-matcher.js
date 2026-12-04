@@ -581,3 +581,165 @@ window.renderMaterialAiAnalysisBlock = function(rec, fallbackQuery) {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSmartBox);
   else mountSmartBox();
 })();
+
+/* === HOMEPAGE_TOP_FLOATING_CARD_START === */
+(function() {
+  const VALID_IDS = new Set(["PP","RPP","PET","RPET","HDPE","ABS","PC","PA6","PA66","POM","PBT","PMMA","PLA","PEEK"]);
+  let latestQuery = "";
+  let latestRecMap = {};
+
+  if (typeof window !== "undefined" && typeof window.fetch === "function" && !window.__miAiFetchHooked) {
+    window.__miAiFetchHooked = true;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      if (url.includes("/api/ai-match") && !url.includes("/status")) {
+        try {
+          if (init && typeof init.body === "string") {
+            const parsedBody = JSON.parse(init.body);
+            if (parsedBody && parsedBody.query) latestQuery = String(parsedBody.query);
+          }
+        } catch (e) {}
+      }
+      const p = origFetch(input, init);
+      if (url.includes("/api/ai-match") && !url.includes("/status")) {
+        p.then(function(res) {
+          if (!res || !res.ok) return;
+          res.clone().json().then(function(data) {
+            const list = (data && (data.recommendations || data.results || data.candidates || data.materials)) || [];
+            if (Array.isArray(list) && list.length) {
+              const nextMap = {};
+              list.forEach(function(item) {
+                const cid = String((item && (item.material_id || item.id)) || "").toUpperCase();
+                if (cid) nextMap[cid] = item;
+              });
+              latestRecMap = nextMap;
+              setTimeout(enhanceTopCardResults, 30);
+            }
+          }).catch(function() {});
+        }).catch(function() {});
+      }
+      return p;
+    };
+  }
+
+  function findHomepageTopBlackCard() {
+    let cardEl = document.getElementById("aiSmartMatcherSection")
+      || document.getElementById("smartMatcherSection")
+      || document.getElementById("aiMatcherCard");
+    if (cardEl) return cardEl;
+
+    const allNodes = Array.from(document.querySelectorAll("section, div"));
+    for (const el of allNodes) {
+      if (el.textContent && el.textContent.includes("AI 工程語意選材引擎") && el.querySelector("input, textarea")) {
+        let cur = el;
+        while (cur.parentElement && cur.parentElement !== document.body && cur.parentElement.tagName !== "MAIN") {
+          const pStyle = window.getComputedStyle(cur.parentElement);
+          if (cur.parentElement.children.length > 2 && pStyle.display !== "flex") break;
+          cur = cur.parentElement;
+        }
+        return cur;
+      }
+    }
+    return null;
+  }
+
+  function keepFloatingAboveNavbar() {
+    try {
+      const path = (window.location && window.location.pathname) || "";
+      if (path.includes("analysis") || path.includes("material") || path.includes("review") || path.includes("sources")) {
+        return;
+      }
+      const cardEl = findHomepageTopBlackCard();
+      if (!cardEl) return;
+
+      cardEl.style.maxWidth = "1160px";
+      cardEl.style.width = "calc(100% - 32px)";
+      cardEl.style.margin = "12px auto 10px auto";
+      cardEl.style.position = "relative";
+      cardEl.style.zIndex = "30";
+      cardEl.style.borderRadius = "14px";
+      cardEl.style.boxShadow = "0 12px 30px rgba(2, 6, 23, 0.24)";
+
+      const topNav = document.querySelector("header, nav, .navbar");
+      if (topNav && topNav.parentElement) {
+        const isAfterNav = !!(topNav.compareDocumentPosition(cardEl) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (isAfterNav) {
+          topNav.parentElement.insertBefore(cardEl, topNav);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function enhanceTopCardResults() {
+    try {
+      const cardEl = findHomepageTopBlackCard();
+      if (!cardEl || typeof window.renderMaterialAiAnalysisBlock !== "function") return;
+
+      const inputEl = cardEl.querySelector("input, textarea");
+      const activeQuery = (inputEl && inputEl.value) ? inputEl.value : latestQuery;
+
+      const candidateBlocks = Array.from(cardEl.querySelectorAll("div, article, li")).filter(function(el) {
+        if (el === cardEl || el.querySelector("input, textarea")) return false;
+        if (el.querySelector(".ai-per-material-box")) return false;
+        const txt = (el.textContent || "").trim();
+        if (txt.length < 25 || txt.length > 1600) return false;
+        const hasScoreOrStatus = /(\d+\s*分|推薦|禁用|合規|適用|風險|TDS|blocked)/i.test(txt);
+        if (!hasScoreOrStatus) return false;
+        const childCards = Array.from(el.children).filter(function(ch) {
+          return /(\d+\s*分|推薦|禁用)/.test(ch.textContent || "");
+        });
+        return childCards.length <= 1;
+      });
+
+      candidateBlocks.forEach(function(box) {
+        if (box.querySelector(".ai-per-material-box")) return;
+        const rawText = box.textContent || "";
+        const tokens = rawText.match(/(rPP|rPET|PA66|PA6|HDPE|PMMA|PEEK|PET|ABS|POM|PBT|PLA|PP|PC)/g);
+        if (!tokens || !tokens.length) return;
+        const cid = tokens[0].toUpperCase();
+        if (!VALID_IDS.has(cid)) return;
+
+        const isBlocked = /禁用|blocked|0\s*分/i.test(rawText);
+        const rec = latestRecMap[cid] || {
+          material_id: cid,
+          id: cid,
+          status: isBlocked ? "blocked" : "recommended",
+          key_specs: ""
+        };
+        if (isBlocked) rec.status = "blocked";
+
+        const html = window.renderMaterialAiAnalysisBlock(rec, activeQuery);
+        if (!html) return;
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = html.trim();
+        if (wrapper.firstElementChild) {
+          box.appendChild(wrapper.firstElementChild);
+        }
+      });
+    } catch (e) {}
+  }
+
+  function initTopFloatingCard() {
+    keepFloatingAboveNavbar();
+    const cardEl = findHomepageTopBlackCard();
+    if (cardEl && typeof MutationObserver !== "undefined" && !cardEl.__miObserved) {
+      cardEl.__miObserved = true;
+      const obs = new MutationObserver(function() {
+        enhanceTopCardResults();
+      });
+      obs.observe(cardEl, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function() {
+      initTopFloatingCard();
+      setTimeout(initTopFloatingCard, 80);
+    });
+  } else {
+    initTopFloatingCard();
+    setTimeout(initTopFloatingCard, 80);
+  }
+})();
+/* === HOMEPAGE_TOP_FLOATING_CARD_END === */
