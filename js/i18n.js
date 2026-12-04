@@ -24,6 +24,21 @@
 
   // 1. 內建精準工程字典（0ms 優先命中）
   const ZH_TO_EN_EXACT = {
+    "首頁總覽": "Home",
+    "材料資料庫": "Materials",
+    "智慧選材分析": "Analysis",
+    "資料來源": "Data Sources",
+    "審核中心": "Review Center",
+    "展示身分:": "Demo Role:",
+    "展示身分：": "Demo Role:",
+    "工程師": "Engineer",
+    "審核員": "Reviewer",
+    "訪客": "Guest",
+    "智慧選材分析中心 | Material Intelligence": "AI Selection & Analysis | Material Intelligence",
+    "材料詳情 | Material Intelligence": "Material Details | Material Intelligence",
+    "人工審核中心 | Material Intelligence": "Review Center | Material Intelligence",
+    "資料來源與原廠 TDS 溯源 | Material Intelligence": "Data Sources & TDS Registry | Material Intelligence",
+    "Material Intelligence | 智慧材料決策平台": "Material Intelligence | Smart Material Decision Platform",
     "Material Intelligence — 可追溯工程塑膠與生質材料資料庫": "Material Intelligence — Traceable Engineering & Bio-Polymer Database",
     "Material Intelligence — 跨材料物性比對與 AI 智慧選材": "Material Intelligence — Multi-Material Comparison & AI Selection",
     "Material Intelligence — 人工審核與資料治理稽核中心": "Material Intelligence — Human-in-the-Loop Review & Audit Center",
@@ -66,6 +81,18 @@
     "高溫耐熱結構件 (Tm / HDT 重點檢核)": "High-Temperature Structural Part (Tm / HDT Focus)"
 };
   const DATA_EN_TO_ZH_EXACT = {
+    "Home": "首頁總覽",
+    "Materials": "材料資料庫",
+    "Analysis": "智慧選材分析",
+    "Data Sources": "資料來源",
+    "Review Center": "審核中心",
+    "Demo Role:": "展示身分：",
+    "Engineer": "工程師",
+    "Reviewer": "審核員",
+    "Guest": "訪客",
+    "Data Sources — Material Intelligence": "資料來源與原廠 TDS 溯源 | Material Intelligence",
+    "Official Manufacturer TDS Source Registry": "原廠技術規格書（TDS）官方溯源總表",
+    "Verified Data Sources & Governance Registry": "已核實原廠資料來源與治理總表",
     "A thermoplastic polyester widely used in packaging and fibers.": "熱塑性聚酯（Thermoplastic Polyester），具備優異氣體阻隔性、透明度與食品接觸安全性，廣泛用於飲料瓶胚與精密射出零件。",
     "Post-consumer recycled polyethylene terephthalate processed via solid-state polymerization for packaging and fiber applications.": "消費後回收再生聚酯（rPET），透過固相增黏（SSP）恢復黏度，大幅降低碳足跡並可符合食品級再生認證。",
     "A semi-crystalline polyolefin known for low density, chemical resistance, and fatigue resistance.": "半結晶性聚丙烯（PP），密度低（約 0.90 g/cm³）、耐化學性佳且具良好抗疲勞性，廣泛應用於包裝容器與車用內飾。",
@@ -369,6 +396,14 @@
     if (!raw || !raw.trim()) return raw;
     const trimmed = raw.trim();
     if (/^https?:\/\//i.test(trimmed)) return raw;
+
+    const badgePrefixMatch = trimmed.match(/^([🔒🔓✓✔]\s*)(.+)$/);
+    if (badgePrefixMatch) {
+      const innerTranslated = resolveText(badgePrefixMatch[2], lang, null);
+      if (innerTranslated !== badgePrefixMatch[2]) {
+        return raw.replace(trimmed, badgePrefixMatch[1] + innerTranslated);
+      }
+    }
 
     const leadingSpace = raw.match(/^\s*/)[0];
     const trailingSpace = raw.match(/\s*$/)[0];
