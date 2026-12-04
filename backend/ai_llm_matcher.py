@@ -591,10 +591,12 @@ async def _call_single_model(
     else:
         gen_cfg: dict[str, Any] = {
             "temperature": 0.1,
-            "maxOutputTokens": 1200,
+            "maxOutputTokens": 1400,
             "responseMimeType": "application/json",
         }
-        if not is_lite:
+        if "gemini-3" in lower:
+            gen_cfg["thinkingConfig"] = {"thinkingLevel": "low"}
+        elif not is_lite:
             gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
         body = {
             "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -685,16 +687,17 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         if cand and cand not in candidates:
             candidates.append(cand)
 
-    # 循序單筆呼叫（避免同時併發觸發免費額度 429），總時間預算 42 秒內安全完成
-    deadline = time.monotonic() + 42.0
+    # 循序單筆呼叫，配合 vercel.json maxDuration=60 給予首選模型充裕 28 秒預算
+    deadline = time.monotonic() + 52.0
     errors_summary: list[str] = []
 
-    for model_id in candidates:
+    for idx, model_id in enumerate(candidates):
         remaining = deadline - time.monotonic()
-        if remaining < 4.0:
+        if remaining < 5.0:
             errors_summary.append("time-budget-reached")
             break
 
+        per_call_timeout = 28.0 if idx == 0 else 15.0
         result, err = await _call_single_model(
             model_id,
             api_key,
@@ -702,7 +705,7 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
             user_prompt,
             query,
             materials,
-            timeout=min(11.0, remaining),
+            timeout=min(per_call_timeout, remaining),
         )
         if result is not None:
             return result

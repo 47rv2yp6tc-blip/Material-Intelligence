@@ -1690,7 +1690,7 @@ function renderAiReportResult(data, queryText = "") {
     engineBadge.className = `badge ${isGemini ? "engine-badge-ollama" : "engine-badge-fallback"}`;
     engineBadge.textContent = isGemini
         ? `Gemini AI 可追溯風控引擎 (${data.model || "gemini"})`
-        : "本地確定性 TDS 風控備援引擎";
+        : `本地確定性 TDS 風控備援引擎${data.reason ? `（${data.reason}）` : ""}`;
     metaBar.appendChild(engineBadge);
 
     const reqTags = Array.isArray(data.interpreted_requirements) ? data.interpreted_requirements : [];
