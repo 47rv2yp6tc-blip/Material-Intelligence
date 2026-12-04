@@ -33,6 +33,7 @@
       midSearchPlaceholder: "依材料代號或物性關鍵字即時過濾下方 14 類卡片（例如：PET、PA66、耐高溫）",
       loadingText: "正在檢索原廠 TDS 資料庫並執行食安法規紅燈護欄校驗...",
       reqHeader: "工況語意解析：",
+      openChartBtn: "前往進階物性與密度對比圖表 →",
       blockedBadge: "0 分 · 法規禁用",
       scoreUnit: "分",
       specsPrefix: "實測關鍵指標：",
@@ -64,6 +65,7 @@
       midSearchPlaceholder: "Filter the 14 polymer cards below by ID or property keyword (e.g., PET, PA66, high temp)",
       loadingText: "Retrieving verified OEM TDS records and running deterministic food-safety guardrails...",
       reqHeader: "Parsed Engineering Requirements: ",
+      openChartBtn: "Open Density & Property Comparison Charts →",
       blockedBadge: "0 pts · Regulatory Blocked",
       scoreUnit: "pts",
       specsPrefix: "Verified Key Specs: ",
@@ -73,6 +75,20 @@
 
   function _escAiHtml(v) {
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function hideRedundantHeroPresets() {
+    const sec = document.getElementById("aiSmartMatcherSection");
+    document.querySelectorAll("div, section, p").forEach((el) => {
+      if (sec && sec.contains(el)) return;
+      const txt = (el.textContent || "").trim();
+      if (
+        (txt.startsWith("一鍵體驗 AI 智慧選材情境") || txt.startsWith("Quick AI Selection Scenarios")) &&
+        txt.length < 180
+      ) {
+        el.style.display = "none";
+      }
+    });
   }
 
   function detectActiveLang() {
@@ -220,6 +236,7 @@
     if (!sec || !inp || !runBtn || !resEl || sec.__miBound) return;
     sec.__miBound = true;
 
+    hideRedundantHeroPresets();
     applyTopCardLanguage(detectActiveLang());
 
     fetch("/api/ai-match/status").then((r) => r.ok ? r.json() : null).then((st) => {
@@ -242,10 +259,12 @@
         const res = await fetch("/api/ai-match", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "分析請求失敗");
-        let html = "";
-        if (data.interpreted_requirements) {
-          html += `<div style="margin-bottom:10px;padding:8px 12px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.25);color:#cbd5e1;font-size:0.86rem;"><strong style="color:#38bdf8;">${_escAiHtml(t.reqHeader)}</strong>${_escAiHtml(data.interpreted_requirements)}</div>`;
-        }
+        const matIds = (data.recommendations || []).map((r) => String(r.material_id || r.id || "").toUpperCase()).filter(Boolean);
+        const chartUrl = `analysis.html?q=${encodeURIComponent(q)}${matIds.length ? `&materials=${encodeURIComponent(matIds.join(","))}` : ""}`;
+        let html = `<div style="margin-bottom:10px;padding:9px 12px;border-radius:8px;background:rgba(15,23,42,0.82);border:1px solid rgba(56,189,248,0.28);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#cbd5e1;font-size:0.86rem;">
+          <div>${data.interpreted_requirements ? `<strong style="color:#38bdf8;">${_escAiHtml(t.reqHeader)}</strong>${_escAiHtml(data.interpreted_requirements)}` : ""}</div>
+          <a href="${chartUrl}" style="padding:5px 12px;border-radius:7px;background:rgba(2,132,199,0.22);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;font-weight:700;font-size:0.8rem;text-decoration:none;white-space:nowrap;">${_escAiHtml(t.openChartBtn)}</a>
+        </div>`;
         (data.regulatory_alerts || []).forEach((al) => {
           html += `<div style="margin-bottom:10px;padding:10px 12px;border-radius:8px;background:rgba(127,29,29,0.45);border:1px solid rgba(248,113,113,0.6);color:#fecaca;font-size:0.86rem;font-weight:600;">🚨 ${_escAiHtml(al)}</div>`;
         });
@@ -311,6 +330,7 @@
       const obs = new MutationObserver(() => {
         clearTimeout(langTimer);
         langTimer = setTimeout(() => {
+          hideRedundantHeroPresets();
           const nextLang = detectActiveLang();
           if (nextLang !== currentLang) applyTopCardLanguage(nextLang);
         }, 50);

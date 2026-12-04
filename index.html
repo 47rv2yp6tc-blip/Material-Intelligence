@@ -9,11 +9,29 @@
     <title>Material Intelligence | 智慧材料決策平台</title>
 
     <link rel="stylesheet" href="style.css">
+<style id="mi-ui-polish-style">
+  .hero-presets, .quick-scenarios, .preset-scenarios, [data-i18n="hero.presetsLabel"] {
+    display: none !important;
+  }
+</style>
 </head>
 
 <body>
+<nav class="navbar">
+        <a href="index.html" class="logo">Material Intelligence</a>
+        <div class="nav-right">
+            <div class="nav-links">
+                <a href="index.html" class="active">首頁總覽</a>
+                <a href="#materials">材料資料庫</a>
+                <a href="analysis.html">智慧選材分析</a>
+                <a href="sources.html">資料來源</a>
+                <a href="review.html">審核中心</a>
+            </div>
+            <div class="demo-role-switcher" aria-label="展示身分切換"></div>
+        </div>
+    </nav>
 <!-- MI_TOP_BLACK_CARD_START -->
-  <section id="aiSmartMatcherSection" style="display:block;max-width:1160px;width:calc(100% - 32px);margin:14px auto 12px auto;padding:18px 22px;background:linear-gradient(135deg,#0b1120 0%,#162033 100%);border:1px solid rgba(56,189,248,0.35);border-radius:14px;box-shadow:0 14px 34px rgba(2,6,23,0.28);position:relative;z-index:40;">
+  <section id="aiSmartMatcherSection" style="display:block;max-width:1160px;width:calc(100% - 32px);margin:14px auto 8px auto;padding:18px 22px;background:linear-gradient(135deg,#0b1120 0%,#162033 100%);border:1px solid rgba(56,189,248,0.38);border-radius:14px;box-shadow:0 14px 34px rgba(2,6,23,0.26);position:relative;z-index:30;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
       <div id="aiEngineTitleText" style="font-size:1.05rem;font-weight:700;color:#38bdf8;letter-spacing:0.01em;">
         AI 工程語意選材引擎（LLM + 真實原廠 TDS 零幻覺檢索）
@@ -52,19 +70,6 @@
     <div id="aiMatchResults" style="display:none;margin-top:14px;"></div>
   </section>
 <!-- MI_TOP_BLACK_CARD_END -->
-<nav class="navbar">
-        <a href="index.html" class="logo">Material Intelligence</a>
-        <div class="nav-right">
-            <div class="nav-links">
-                <a href="index.html" class="active">首頁總覽</a>
-                <a href="#materials">材料資料庫</a>
-                <a href="analysis.html">智慧選材分析</a>
-                <a href="sources.html">資料來源</a>
-                <a href="review.html">審核中心</a>
-            </div>
-            <div class="demo-role-switcher" aria-label="展示身分切換"></div>
-        </div>
-    </nav>
 
     <section class="hero">
 
