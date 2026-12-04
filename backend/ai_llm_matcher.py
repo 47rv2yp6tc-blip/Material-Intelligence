@@ -25,10 +25,9 @@ DATA_PATH = SEED_MATERIALS_PATH if SEED_MATERIALS_PATH.exists() else (
 )
 API_BASE = "https" + "://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODELS = [
-    "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
-    "gemini-flash-lite-latest",
-    "gemma-3-27b-it",
+    "gemini-3.5-flash",
+    "gemini-3.8-flash",
 ]
 
 
@@ -500,6 +499,8 @@ def _enforce_zero_hallucination_guardrails(
          "【法規與食安紅燈攔截】聚碳酸酯（PC）具雙酚 A（BPA）溶出風險，依台灣 TFDA 與歐盟規範禁止用於嬰幼兒奶瓶，已強制排除。"),
         ("PLA", (is_sterilize_or_hot or is_infant_product), "HDT 55°C｜耐熱不足無法蒸氣消毒",
          "【熱力學工況紅燈攔截】聚乳酸（PLA）熱變形溫度（HDT）僅約 55°C，無法承受沸水或蒸氣高溫消毒（>100°C），已強制排除。"),
+        ("POM", (is_food_contact and any(k in q_pos for k in ("酸", "飲料", "果汁", "碳酸", "acid", "juice", "soda"))), "不耐酸性介質｜高溫弱酸有甲醛釋出風險",
+         "【化學與食安紅燈攔截】聚甲醛（POM）於高溫與弱酸飲料環境下易發生酸催化水解並釋出甲醛，嚴禁作為熱水清洗與酸性飲料容器，已強制排除。"),
     ]
     for trap_id, cond, spec_hint, trap_rat in auto_traps:
         if cond and trap_id not in seen_upper and trap_id in mat_by_upper:
@@ -586,12 +587,12 @@ async def _call_single_model(
     if is_gemma:
         body: dict[str, Any] = {
             "contents": [{"role": "user", "parts": [{"text": f"{system_instruction}\n\n{user_prompt}"}]}],
-            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1200},
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4096},
         }
     else:
         gen_cfg: dict[str, Any] = {
             "temperature": 0.1,
-            "maxOutputTokens": 1400,
+            "maxOutputTokens": 4096,
             "responseMimeType": "application/json",
         }
         if "gemini-3" in lower:
@@ -619,7 +620,7 @@ async def _call_single_model(
         data = json.loads(resp_text)
         candidates = data.get("candidates") or []
         parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
-        raw_text = "".join(str(p.get("text") or "") for p in parts)
+        raw_text = "".join(str(p.get("text") or "") for p in parts if not p.get("thought"))
         parsed = _extract_json_payload(raw_text)
         validated = _enforce_zero_hallucination_guardrails(query, parsed, materials)
 
