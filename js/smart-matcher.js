@@ -26,7 +26,8 @@
       blockedBadge: "0 分 · 法規禁用",
       scoreUnit: "分",
       specsPrefix: "實測關鍵指標：",
-      tdsLink: "檢視原廠 TDS 完整規格與法規溯源（新分頁）↗"
+      tdsLink: "檢視原廠 TDS 完整規格與法規溯源（新分頁）↗",
+      emptyFallback: "已完成工況檢索，但本次未回傳符合條件的材料卡片，請嘗試補充溫度、接觸介質或機構需求。"
     },
     en: {
       title: "AI Engineering Semantic Material Matcher (LLM + Verified OEM TDS)",
@@ -46,7 +47,8 @@
       blockedBadge: "0 pts · Regulatory Blocked",
       scoreUnit: "pts",
       specsPrefix: "Verified Key Specs: ",
-      tdsLink: "Inspect OEM TDS Specs & Provenance (New Tab) ↗"
+      tdsLink: "Inspect OEM TDS Specs & Provenance (New Tab) ↗",
+      emptyFallback: "Query completed, but no matching material cards were returned. Try adding temperature, media, or mechanical details."
     }
   };
 
@@ -215,8 +217,114 @@
     document.body.style.overflow = "hidden";
   }
 
+  function isMaterialCardObject(obj) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
+    return Boolean(
+      obj.material_id || obj.id || obj.code || obj.symbol || obj.polymer ||
+      obj.material_name || obj.name || obj.score != null || obj.match_score != null || obj.rationale
+    );
+  }
+
+  function normalizeAiMatchPayload(raw) {
+    const root = (raw && typeof raw === "object" && !Array.isArray(raw))
+      ? (raw.data && typeof raw.data === "object" && !Array.isArray(raw.data) ? raw.data : raw)
+      : {};
+
+    const summary =
+      root.interpreted_requirements ||
+      root.summary ||
+      root.analysis_summary ||
+      root.query_analysis ||
+      root.parsed_requirements ||
+      root.reasoning ||
+      root.explanation ||
+      (typeof root.analysis === "string" ? root.analysis : "") ||
+      "";
+
+    let rawAlerts =
+      root.regulatory_alerts ||
+      root.alerts ||
+      root.warnings ||
+      root.guardrail_alerts ||
+      root.compliance_warnings ||
+      [];
+    if (typeof rawAlerts === "string") rawAlerts = rawAlerts ? [rawAlerts] : [];
+    const alerts = Array.isArray(rawAlerts)
+      ? rawAlerts.map((a) => (typeof a === "string" ? a : (a && (a.message || a.reason || a.detail || JSON.stringify(a))) || "")).filter(Boolean)
+      : [];
+
+    const explicitKeys = [
+      "recommendations", "recommended_materials", "top_matches", "matches",
+      "results", "materials", "candidates", "ranked_materials",
+      "suggested_materials", "evaluations", "items"
+    ];
+
+    let recs = [];
+    if (Array.isArray(raw)) {
+      recs = raw.slice();
+    } else {
+      for (const k of explicitKeys) {
+        if (Array.isArray(root[k]) && root[k].length > 0) {
+          recs = root[k].slice();
+          break;
+        }
+      }
+      if (recs.length === 0) {
+        for (const [k, val] of Object.entries(root)) {
+          if (k.includes("alert") || k.includes("warn") || k.includes("block") || k.includes("exclud") || k.includes("reject")) continue;
+          if (Array.isArray(val) && val.length > 0 && isMaterialCardObject(val[0])) {
+            recs = val.slice();
+            break;
+          }
+        }
+      }
+    }
+
+    const blockedKeys = ["blocked_materials", "excluded_materials", "rejected_materials", "blocked"];
+    const seen = new Set(recs.map((x) => String((x && (x.material_id || x.id || x.code || x.symbol)) || "").toUpperCase()));
+    for (const bk of blockedKeys) {
+      if (Array.isArray(root[bk])) {
+        root[bk].forEach((b) => {
+          if (typeof b === "string") {
+            const bid = b.toUpperCase();
+            if (bid && !seen.has(bid)) {
+              seen.add(bid);
+              recs.push({ material_id: bid, status: "blocked", score: 0, rationale: "觸發確定性法規安全護欄，強制排除（0 分）。" });
+            }
+          } else if (b && typeof b === "object") {
+            const bid = String(b.material_id || b.id || b.code || b.symbol || "").toUpperCase();
+            if (bid && !seen.has(bid)) {
+              seen.add(bid);
+              recs.push(Object.assign({}, b, { status: "blocked", score: 0 }));
+            }
+          }
+        });
+      }
+    }
+
+    const fallbackText =
+      root.message || root.answer || root.response || root.output || root.text || "";
+
+    return { summary, alerts, recs, fallbackText };
+  }
+
+  function formatSpecsValue(specs) {
+    if (!specs) return "";
+    if (typeof specs === "string") return specs;
+    if (Array.isArray(specs)) {
+      return specs.map((s) => (typeof s === "string" ? s : (s && s.label && s.value ? `${s.label}: ${s.value}` : JSON.stringify(s)))).join(" · ");
+    }
+    if (typeof specs === "object") {
+      return Object.entries(specs)
+        .filter(([, v]) => v != null && v !== "")
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(" · ");
+    }
+    return String(specs);
+  }
+
   window.buildPerMaterialAiAnalysis = function(mat, query, isBlocked, keySpecs) {
-    const cid = String((mat && (mat.id || mat.material_id)) || "").toUpperCase();
+    const cid = String((mat && (mat.id || mat.material_id || mat.code)) || "").toUpperCase();
     const mname = String((mat && (mat.name || mat.material_name)) || cid);
     const qPos = String(query || "").toLowerCase().replace(/(?:非|不是|不接觸|無|免|不需|不用|無需|non[-\s]?|not\s+(?:for\s+)?)(?:食品接觸|食品|食安|餐具|奶瓶|醫療器材|醫療|醫材|嬰幼兒|嬰兒|蒸氣消毒|高溫消毒|高溫滅菌|蒸氣|消毒|滅菌|高溫|沸水|阻燃|防火|戶外|紫外線|food|medical|infant|baby|steriliz\w*|flame|uv)+/g, " ");
     const d = {
@@ -267,10 +375,11 @@
 
   window.renderMaterialAiAnalysisBlock = function(rec, fallbackQuery) {
     try {
-      const isBlocked = (rec && rec.status) === "blocked";
+      const isBlocked = Boolean(rec && (rec.status === "blocked" || rec.blocked === true || Number(rec.score) === 0));
       const domQuery = (typeof document !== "undefined" && document.getElementById("aiQueryInput")) ? document.getElementById("aiQueryInput").value : "";
-      const a = (rec && rec.ai_analysis && rec.ai_analysis.scenario_fit) ? rec.ai_analysis : window.buildPerMaterialAiAnalysis(rec, fallbackQuery || domQuery || "", isBlocked, (rec && rec.key_specs) || "");
-      const cid = String((rec && (rec.material_id || rec.id)) || "").toUpperCase();
+      const specsStr = formatSpecsValue(rec && (rec.key_specs || rec.specs || rec.properties));
+      const a = (rec && rec.ai_analysis && rec.ai_analysis.scenario_fit) ? rec.ai_analysis : window.buildPerMaterialAiAnalysis(rec, fallbackQuery || domQuery || "", isBlocked, specsStr);
+      const cid = String((rec && (rec.material_id || rec.id || rec.code)) || "").toUpperCase();
       const cardBg = isBlocked ? "linear-gradient(135deg, #16090d 0%, #1f1116 100%)" : "linear-gradient(135deg, #090d16 0%, #111827 100%)";
       const cardBorder = isBlocked ? "rgba(248,113,113,0.55)" : "rgba(56,189,248,0.42)";
       const titleColor = isBlocked ? "#fca5a5" : "#38bdf8";
@@ -326,42 +435,58 @@
             body: JSON.stringify({ query: q })
           });
           const data = await res.json();
+          console.log("[AI Match Response]", data);
           if (!res.ok) throw new Error(data.detail || "分析請求失敗");
 
-          const matIds = (data.recommendations || []).map((r) => String(r.material_id || r.id || "").toUpperCase()).filter(Boolean);
+          const norm = normalizeAiMatchPayload(data);
+          const matIds = norm.recs
+            .map((r) => String((r && (r.material_id || r.id || r.code)) || "").toUpperCase())
+            .filter(Boolean);
           const chartUrl = `analysis.html?q=${encodeURIComponent(q)}${matIds.length ? `&materials=${encodeURIComponent(matIds.join(","))}` : ""}`;
 
           let html = "";
-          if (data.interpreted_requirements) {
+          if (norm.summary) {
             html += `<div style="margin-bottom:12px;padding:10px 14px;border-radius:10px;background:rgba(30,41,59,0.85);border:1px solid rgba(56,189,248,0.32);color:#e2e8f0;font-size:0.88rem;line-height:1.55;">
-              <strong style="color:#38bdf8;">${_escAiHtml(t.reqHeader)}</strong>${_escAiHtml(data.interpreted_requirements)}
+              <strong style="color:#38bdf8;">${_escAiHtml(t.reqHeader)}</strong>${_escAiHtml(norm.summary)}
             </div>`;
           }
-          (data.regulatory_alerts || []).forEach((al) => {
+          norm.alerts.forEach((al) => {
             html += `<div style="margin-bottom:12px;padding:11px 14px;border-radius:10px;background:rgba(127,29,29,0.52);border:1px solid rgba(248,113,113,0.72);color:#fecaca;font-size:0.88rem;font-weight:700;line-height:1.5;">🚨 ${_escAiHtml(al)}</div>`;
           });
 
-          html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;">`;
-          (data.recommendations || []).forEach((r) => {
-            const isBlocked = r.status === "blocked";
-            const cid = String(r.material_id || r.id || "").toUpperCase();
-            const cname = String(r.material_name || r.name || cid);
-            const score = r.score != null ? r.score : (isBlocked ? 0 : "-");
-            const perMat = window.renderMaterialAiAnalysisBlock ? window.renderMaterialAiAnalysisBlock(r, q) : "";
-            html += `<div style="padding:15px;border-radius:12px;background:#0b1120;border:1px solid ${isBlocked ? "rgba(248,113,113,0.68)" : "rgba(56,189,248,0.38)"};color:#e2e8f0;display:flex;flex-direction:column;justify-content:space-between;">
-              <div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-                  <div><span style="font-size:1.08rem;font-weight:800;color:#f8fafc;">${_escAiHtml(cid)}</span><span style="font-size:0.85rem;color:#94a3b8;margin-left:6px;">${_escAiHtml(cname)}</span></div>
-                  <span style="padding:3px 11px;border-radius:999px;background:${isBlocked ? "#7f1d1d" : "#0369a1"};color:#fff;font-weight:700;font-size:0.82rem;">${isBlocked ? _escAiHtml(t.blockedBadge) : `${_escAiHtml(score)} ${_escAiHtml(t.scoreUnit)}`}</span>
+          if (norm.recs.length > 0) {
+            html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;">`;
+            norm.recs.forEach((r) => {
+              const cid = String((r && (r.material_id || r.id || r.code || r.symbol)) || "").toUpperCase();
+              const cname = String((r && (r.material_name || r.name || r.full_name)) || cid);
+              const isBlocked = Boolean(
+                r && (r.status === "blocked" || r.blocked === true || r.is_blocked === true || r.allowed === false || Number(r.score) === 0)
+              );
+              const rawScore = r ? (r.score ?? r.match_score ?? r.suitability_score ?? r.final_score) : null;
+              const score = rawScore != null ? rawScore : (isBlocked ? 0 : "-");
+              const rationale = (r && (r.rationale || r.reason || r.explanation || r.summary || r.description || r.comment)) || "";
+              const specsStr = formatSpecsValue(r && (r.key_specs || r.specs || r.properties || r.matched_properties));
+              const perMat = window.renderMaterialAiAnalysisBlock ? window.renderMaterialAiAnalysisBlock(r, q) : "";
+
+              html += `<div style="padding:15px;border-radius:12px;background:#0b1120;border:1px solid ${isBlocked ? "rgba(248,113,113,0.68)" : "rgba(56,189,248,0.38)"};color:#e2e8f0;display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                    <div><span style="font-size:1.08rem;font-weight:800;color:#f8fafc;">${_escAiHtml(cid)}</span><span style="font-size:0.85rem;color:#94a3b8;margin-left:6px;">${_escAiHtml(cname)}</span></div>
+                    <span style="padding:3px 11px;border-radius:999px;background:${isBlocked ? "#7f1d1d" : "#0369a1"};color:#fff;font-weight:700;font-size:0.82rem;">${isBlocked ? _escAiHtml(t.blockedBadge) : `${_escAiHtml(score)} ${_escAiHtml(t.scoreUnit)}`}</span>
+                  </div>
+                  ${rationale ? `<p style="margin:0 0 8px 0;font-size:0.88rem;line-height:1.55;color:#cbd5e1;">${_escAiHtml(rationale)}</p>` : ""}
+                  ${specsStr ? `<div style="font-size:0.81rem;color:#7dd3fc;margin-bottom:6px;">${_escAiHtml(t.specsPrefix)}${_escAiHtml(specsStr)}</div>` : ""}
+                  ${perMat}
                 </div>
-                <p style="margin:0 0 8px 0;font-size:0.88rem;line-height:1.55;color:#cbd5e1;">${_escAiHtml(r.rationale || "")}</p>
-                ${r.key_specs ? `<div style="font-size:0.81rem;color:#7dd3fc;margin-bottom:6px;">${_escAiHtml(t.specsPrefix)}${_escAiHtml(r.key_specs)}</div>` : ""}
-                ${perMat}
-              </div>
-              <div style="margin-top:11px;padding-top:9px;border-top:1px solid rgba(148,163,184,0.16);"><a href="material.html?id=${encodeURIComponent(cid)}" target="_blank" rel="noopener" style="color:#38bdf8;font-size:0.83rem;font-weight:600;text-decoration:none;">${_escAiHtml(t.tdsLink)}</a></div>
+                <div style="margin-top:11px;padding-top:9px;border-top:1px solid rgba(148,163,184,0.16);"><a href="material.html?id=${encodeURIComponent(cid)}" target="_blank" rel="noopener" style="color:#38bdf8;font-size:0.83rem;font-weight:600;text-decoration:none;">${_escAiHtml(t.tdsLink)}</a></div>
+              </div>`;
+            });
+            html += `</div>`;
+          } else if (!html) {
+            html = `<div style="padding:14px;border-radius:10px;background:#0b1120;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;font-size:0.9rem;line-height:1.6;">
+              <div>${_escAiHtml(norm.fallbackText || t.emptyFallback)}</div>
             </div>`;
-          });
-          html += `</div>`;
+          }
 
           openAiModal(q, html, chartUrl);
         } catch (err) {
