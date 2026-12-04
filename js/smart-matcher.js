@@ -67,14 +67,16 @@
 
   function hideRedundantHeroPresets() {
     const sec = document.getElementById("aiSmartMatcherSection");
-    document.querySelectorAll("div, section, p").forEach((el) => {
+    document.querySelectorAll("span, p, div, label").forEach((el) => {
       if (sec && sec.contains(el)) return;
-      const txt = (el.textContent || "").trim();
-      if (
-        (txt.startsWith("一鍵體驗 AI 智慧選材情境") || txt.startsWith("Quick AI Selection Scenarios")) &&
-        txt.length < 320
-      ) {
-        el.style.display = "none";
+      const t = (el.textContent || "").trim();
+      if (t === "一鍵體驗 AI 智慧選材情境：" || t === "一鍵體驗 AI 智慧選材情境" || t.startsWith("Quick AI Selection")) {
+        const row = el.parentElement;
+        if (row && row !== document.body && row.tagName !== "SECTION" && (row.textContent || "").length < 260) {
+          row.style.setProperty("display", "none", "important");
+        } else {
+          el.style.setProperty("display", "none", "important");
+        }
       }
     });
   }
@@ -944,3 +946,97 @@ window.renderMaterialAiAnalysisBlock = function(rec, fallbackQuery) {
   else initAnalysisUrlBridge();
 })();
 /* === MI_ANALYSIS_URL_BRIDGE_END === */
+
+/* === MI_ADVANCED_POLISH_START === */
+(function() {
+  if (window.__miAdvancedPolishLoaded) return;
+  window.__miAdvancedPolishLoaded = true;
+
+  const VALID_POLYMERS = new Set(["PP","RPP","PET","RPET","HDPE","ABS","PC","PA6","PA66","POM","PBT","PMMA","PLA","PEEK"]);
+
+  function updateHomepageFilterCounter() {
+    const path = (window.location && window.location.pathname) || "";
+    if (path.includes("analysis") || path.includes("material") || path.includes("review") || path.includes("sources")) return;
+
+    const heading = Array.from(document.querySelectorAll("h2, h3")).find((h) => {
+      const t = (h.textContent || "").trim();
+      return t.startsWith("探索材料資料庫") || t.startsWith("Explore Material Database");
+    });
+    if (!heading) return;
+
+    const grid = document.getElementById("materialsGrid") || document.querySelector(".materials-grid, .material-grid");
+    if (!grid) return;
+
+    const cards = Array.from(grid.children).filter((c) => (c.textContent || "").trim().length > 10);
+    if (!cards.length) return;
+    const visible = cards.filter((c) => window.getComputedStyle(c).display !== "none").length;
+
+    let badge = document.getElementById("miFilterCountBadge");
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.id = "miFilterCountBadge";
+      badge.style.cssText = "margin-left:10px;font-size:0.78rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;vertical-align:middle;";
+      heading.appendChild(badge);
+    }
+    badge.textContent = `${visible} / ${cards.length}`;
+  }
+
+  function enhanceAnalysisPageCards() {
+    const path = (window.location && window.location.pathname) || "";
+    if (!path.includes("analysis")) return;
+    if (typeof window.renderMaterialAiAnalysisBlock !== "function") return;
+
+    const inp = document.querySelector("textarea, input[type='text']");
+    const q = inp ? inp.value : "";
+
+    document.querySelectorAll("div, article, li").forEach((box) => {
+      if (box.querySelector(".ai-per-material-box")) return;
+      if (box.closest("table, thead, tbody, nav, header")) return;
+      const txt = (box.textContent || "").trim();
+      if (txt.length < 35 || txt.length > 1400) return;
+      if (!/(\d+\s*分|禁用|法規|TDS|推薦|blocked)/i.test(txt)) return;
+
+      const childMatches = Array.from(box.children).filter((ch) => /(\d+\s*分|禁用|推薦)/.test(ch.textContent || ""));
+      if (childMatches.length > 1) return;
+
+      const tokens = txt.match(/\b(rPP|rPET|PA66|PA6|HDPE|PMMA|PEEK|PET|ABS|POM|PBT|PLA|PP|PC)\b/g);
+      if (!tokens || !tokens.length) return;
+      const cid = tokens[0].toUpperCase();
+      if (!VALID_POLYMERS.has(cid)) return;
+
+      const isBlocked = /禁用|blocked|\b0\s*分/i.test(txt);
+      const html = window.renderMaterialAiAnalysisBlock({
+        material_id: cid,
+        id: cid,
+        status: isBlocked ? "blocked" : "recommended",
+        key_specs: ""
+      }, q);
+      if (!html) return;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = html.trim();
+      if (wrap.firstElementChild) {
+        box.appendChild(wrap.firstElementChild);
+      }
+    });
+  }
+
+  function bootAdvancedPolish() {
+    updateHomepageFilterCounter();
+    enhanceAnalysisPageCards();
+    if (typeof MutationObserver !== "undefined") {
+      let timer = null;
+      const obs = new MutationObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          updateHomepageFilterCounter();
+          enhanceAnalysisPageCards();
+        }, 80);
+      });
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootAdvancedPolish);
+  else bootAdvancedPolish();
+})();
+/* === MI_ADVANCED_POLISH_END === */

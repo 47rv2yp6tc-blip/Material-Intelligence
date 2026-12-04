@@ -13,6 +13,21 @@
   .hero-presets, .quick-scenarios, .preset-scenarios, [data-i18n="hero.presetsLabel"] {
     display: none !important;
   }
+  #aiQueryInput:focus {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.24) !important;
+  }
+  #aiRunMatchBtn:hover {
+    background: #0369a1 !important;
+  }
+  #aiClearMatchBtn:hover {
+    background: #334155 !important;
+    color: #f8fafc !important;
+  }
+  @keyframes miPulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
 </style>
 </head>
 
@@ -31,32 +46,32 @@
         </div>
     </nav>
 <!-- MI_TOP_BLACK_CARD_START -->
-  <section id="aiSmartMatcherSection" style="display:block;max-width:1160px;width:calc(100% - 32px);margin:14px auto 8px auto;padding:18px 22px;background:linear-gradient(135deg,#0b1120 0%,#162033 100%);border:1px solid rgba(56,189,248,0.38);border-radius:14px;box-shadow:0 14px 34px rgba(2,6,23,0.26);position:relative;z-index:30;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-      <div id="aiEngineTitleText" style="font-size:1.05rem;font-weight:700;color:#38bdf8;letter-spacing:0.01em;">
+  <section id="aiSmartMatcherSection" style="display:block;max-width:1160px;width:calc(100% - 32px);margin:12px auto 6px auto;padding:15px 20px;background:linear-gradient(135deg,#0b1120 0%,#162033 100%);border:1px solid rgba(56,189,248,0.38);border-radius:14px;box-shadow:0 12px 30px rgba(2,6,23,0.24);position:relative;z-index:30;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+      <div id="aiEngineTitleText" style="font-size:1.02rem;font-weight:700;color:#38bdf8;letter-spacing:0.01em;">
         AI 工程語意選材引擎（LLM + 真實原廠 TDS 零幻覺檢索）
       </div>
-      <div id="aiEngineStatusBadge" style="font-size:0.78rem;font-weight:600;padding:4px 12px;border-radius:999px;background:rgba(16,185,129,0.14);color:#34d399;border:1px solid rgba(52,211,153,0.38);">
-        Gemini AI 已就緒 · 14 類真實 TDS
+      <div style="font-size:0.78rem;font-weight:600;padding:4px 12px;border-radius:999px;background:rgba(16,185,129,0.14);color:#34d399;border:1px solid rgba(52,211,153,0.38);display:inline-flex;align-items:center;gap:7px;">
+        <span style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;animation:miPulseDot 2.2s infinite;"></span>
+        <span id="aiEngineStatusBadge">Gemini AI 已就緒 · 14 類真實 TDS</span>
       </div>
     </div>
     <div style="display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;">
       <input id="aiQueryInput" type="text" placeholder="用自然語言描述產品應用與工況（例如：可進洗碗機高溫烘乾、耐摔且符合食安的兒童餐盒）"
-        style="flex:1 1 420px;min-width:240px;padding:11px 14px;border-radius:9px;border:1px solid rgba(148,163,184,0.32);background:#1e293b;color:#f8fafc;font-size:0.93rem;outline:none;" />
+        style="flex:1 1 420px;min-width:240px;padding:10px 14px;border-radius:9px;border:1px solid rgba(148,163,184,0.32);background:#1e293b;color:#f8fafc;font-size:0.92rem;outline:none;transition:border-color 0.15s,box-shadow 0.15s;" />
       <button id="aiRunMatchBtn" type="button"
-        style="padding:11px 20px;border-radius:9px;border:none;background:#0284c7;color:#ffffff;font-weight:700;font-size:0.92rem;cursor:pointer;white-space:nowrap;">
+        style="padding:10px 20px;border-radius:9px;border:none;background:#0284c7;color:#ffffff;font-weight:700;font-size:0.92rem;cursor:pointer;white-space:nowrap;transition:background 0.15s;">
         AI 深度選材分析
       </button>
       <button id="aiClearMatchBtn" type="button"
-        style="padding:11px 16px;border-radius:9px;border:1px solid rgba(148,163,184,0.32);background:#1e293b;color:#cbd5e1;font-weight:600;font-size:0.92rem;cursor:pointer;white-space:nowrap;">
+        style="padding:10px 16px;border-radius:9px;border:1px solid rgba(148,163,184,0.32);background:#1e293b;color:#cbd5e1;font-weight:600;font-size:0.92rem;cursor:pointer;white-space:nowrap;transition:background 0.15s,color 0.15s;">
         清除
       </button>
     </div>
     <div id="aiMatchResults" style="display:none;margin-top:14px;"></div>
   </section>
 <!-- MI_TOP_BLACK_CARD_END -->
-
-    <section class="hero">
+<section class="hero">
 
         <h1>
             洞察材料實測數據<br>
