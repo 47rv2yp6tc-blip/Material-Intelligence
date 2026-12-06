@@ -78,7 +78,25 @@
     "匯出 8 章節正式工程報告 (PDF)": "Export 8-Chapter Engineering Report (PDF)",
     "食品／飲料直接接觸 (FDA / EU 紅燈攔截)": "Direct Food / Beverage Contact (FDA / EU Hard Gate)",
     "一般工業／機構外殼 (標準工程選材)": "General Industrial / Enclosure (Standard Engineering)",
-    "高溫耐熱結構件 (Tm / HDT 重點檢核)": "High-Temperature Structural Part (Tm / HDT Focus)"
+    "高溫耐熱結構件 (Tm / HDT 重點檢核)": "High-Temperature Structural Part (Tm / HDT Focus)",
+  "紅燈禁用": "Hard Gate Blocked",
+  "紅燈攔截": "Hard Gate Blocked",
+  "法規紅燈：rPP 禁止用於食品接觸": "Regulatory Hard Gate: rPP is prohibited for food contact",
+  "法規與來源紅燈攔截": "Regulatory & Source Hard Gate",
+  "法規與食安紅燈攔截": "Regulatory & Food-Safety Hard Gate",
+  "醫療合規紅燈攔截": "Medical Compliance Hard Gate",
+  "熱力學工況紅燈攔截": "Thermal Condition Hard Gate",
+  "極端耐熱紅燈攔截": "Extreme Heat Resistance Hard Gate",
+  "化學相容性紅燈攔截": "Chemical Compatibility Hard Gate",
+  "有機溶劑紅燈攔截": "Organic Solvent Hard Gate",
+  "戶外耐候紅燈攔截": "Outdoor Weathering Hard Gate",
+  "防火阻燃紅燈攔截": "Flame Retardancy Hard Gate",
+  "化學與食安紅燈攔截": "Chemical & Food-Safety Hard Gate",
+  "缺乏 FDA/EFSA 食品接觸認證": "Lacks FDA/EFSA food-contact certification",
+  "食品接觸合規": "Food-Contact Compliant",
+  "零寬字元防禦": "Zero-Width Character Defense",
+  "零寬字元繞過已清除": "Zero-width bypass characters sanitized",
+  "已清除隱形控制字元": "Hidden control characters removed"
 };
   const DATA_EN_TO_ZH_EXACT = {
     "Home": "首頁總覽",
@@ -90,6 +108,10 @@
     "Engineer": "工程師",
     "Reviewer": "審核員",
     "Guest": "訪客",
+  "Blocked — Food-Contact Policy Violation": "已封鎖 — 違反食品接觸安全政策",
+  "Hard Gate Blocked": "紅燈攔截",
+  "Regulatory & Food-Safety Hard Gate": "法規與食安紅燈攔截",
+  "Zero-Width Character Defense": "零寬字元防禦",
     "Data Sources — Material Intelligence": "資料來源與原廠 TDS 溯源 | Material Intelligence",
     "Official Manufacturer TDS Source Registry": "原廠技術規格書（TDS）官方溯源總表",
     "Verified Data Sources & Governance Registry": "已核實原廠資料來源與治理總表",
@@ -392,6 +414,32 @@
   // =========================================================================
   // 3. 同步轉換與非同步補完管線
   // =========================================================================
+  const RED_FLAG_PREFIX_EN = {
+    "【化學相容性紅燈攔截】": "[Chemical Compatibility Hard Gate]",
+    "【化學與食安紅燈攔截】": "[Chemical & Food-Safety Hard Gate]",
+    "【戶外耐候紅燈攔截】": "[Outdoor Weathering Hard Gate]",
+    "【有機溶劑紅燈攔截】": "[Organic Solvent Hard Gate]",
+    "【極端耐熱紅燈攔截】": "[Extreme Heat Resistance Hard Gate]",
+    "【法規與來源紅燈攔截】": "[Regulatory & Source Hard Gate]",
+    "【法規與食安紅燈攔截】": "[Regulatory & Food-Safety Hard Gate]",
+    "【熱力學工況紅燈攔截】": "[Thermal Condition Hard Gate]",
+    "【紅燈禁用】": "[Hard Gate Blocked]",
+    "【醫療合規紅燈攔截】": "[Medical Compliance Hard Gate]",
+    "【防火阻燃紅燈攔截】": "[Flame Retardancy Hard Gate]"
+  };
+
+  function translateRedFlagPrefixes(text) {
+    let out = String(text || "");
+    for (const [zhPrefix, enPrefix] of Object.entries(RED_FLAG_PREFIX_EN)) {
+      if (out.includes(zhPrefix)) {
+        out = out.split(zhPrefix).join(enPrefix + " ");
+      }
+    }
+    out = out.replace(/【[^】]*紅燈[^】]*】/g, "[Hard Gate Blocked] ");
+    out = out.replace(/紅燈攔截/g, "Hard Gate Blocked");
+    return out.replace(/\s{2,}/g, " ").trim();
+  }
+
   function resolveText(raw, lang, asyncApplyCallback) {
     if (!raw || !raw.trim()) return raw;
     const trimmed = raw.trim();
@@ -415,6 +463,22 @@
       // 1. 優先命中內建精準字典
       if (ZH_TO_EN_EXACT[norm]) {
         return leadingSpace + ZH_TO_EN_EXACT[norm] + trailingSpace;
+      }
+      // 1b. 處理 11 種動態紅燈前綴（避免含材料代號或原因時漏翻）
+      const prefixTranslated = translateRedFlagPrefixes(norm);
+      if (prefixTranslated !== norm) {
+        const cacheIdPrefix = `zh-TW->en::${prefixTranslated}`;
+        if (autoCache[cacheIdPrefix]) {
+          return leadingSpace + autoCache[cacheIdPrefix] + trailingSpace;
+        }
+        if (asyncApplyCallback && /[\u4e00-\u9fff]/.test(prefixTranslated)) {
+          queueAutoTranslate(prefixTranslated, "zh-TW", "en", (translated) => {
+            if (getLang() === "en") {
+              asyncApplyCallback(leadingSpace + translated + trailingSpace);
+            }
+          });
+        }
+        return leadingSpace + prefixTranslated + trailingSpace;
       }
       // 2. 命中動態數字正則
       for (const [rx, rep] of ZH_TO_EN_REGEX) {

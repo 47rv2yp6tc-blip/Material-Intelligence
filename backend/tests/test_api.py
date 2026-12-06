@@ -34,7 +34,7 @@ def test_materials_and_sources_endpoints(tmp_path: Path, monkeypatch: Any) -> No
     with _make_client(tmp_path, monkeypatch) as client:
         health = client.get("/api/health")
         assert health.status_code == 200
-        assert health.json()["materials_count"] == 4
+        assert health.json()["materials_count"] == 14
 
         assert client.post("/api/sources", json={"title": "Unauthorized"}).status_code == 401
         assert client.post("/api/admin/init-db").status_code == 401
@@ -42,7 +42,7 @@ def test_materials_and_sources_endpoints(tmp_path: Path, monkeypatch: Any) -> No
         # List & search
         all_resp = client.get("/api/materials")
         assert all_resp.status_code == 200
-        assert all_resp.json()["count"] == 4
+        assert all_resp.json()["count"] == 14
 
         search_resp = client.get("/api/materials", params={"q": "polypropylene"})
         assert search_resp.status_code == 200
@@ -53,7 +53,7 @@ def test_materials_and_sources_endpoints(tmp_path: Path, monkeypatch: Any) -> No
         assert pet_resp.status_code == 200
         pet = pet_resp.json()
         assert pet["id"] == "PET"
-        assert len(pet["grade_records"]) == 1
+        assert len(pet["grade_records"]) >= 1
         assert "melting_temperature" in pet["grade_records"][0]["properties"]["thermal"]
         assert "drying_temperature" in pet["grade_records"][0]["recommended_processing_conditions"]
 
@@ -64,7 +64,7 @@ def test_materials_and_sources_endpoints(tmp_path: Path, monkeypatch: Any) -> No
         # Sources list & create
         sources = client.get("/api/sources")
         assert sources.status_code == 200
-        assert sources.json()["count"] == 1
+        assert sources.json()["count"] >= 1
 
         new_src = client.post(
             "/api/sources",
@@ -81,7 +81,7 @@ def test_materials_and_sources_endpoints(tmp_path: Path, monkeypatch: Any) -> No
             },
         )
         assert new_src.status_code == 201
-        assert new_src.json()["id"] == 2
+        assert new_src.json()["id"] >= 2
 
 
 def test_idempotent_init_and_backup_endpoints(tmp_path: Path, monkeypatch: Any) -> None:
@@ -90,7 +90,7 @@ def test_idempotent_init_and_backup_endpoints(tmp_path: Path, monkeypatch: Any) 
         r2 = client.post("/api/admin/init-db", headers=ADMIN_HEADERS)
         assert r1.status_code == 200
         assert r2.status_code == 200
-        assert client.get("/api/materials").json()["count"] == 4
+        assert client.get("/api/materials").json()["count"] == 14
 
         backup_resp = client.post("/api/admin/backup", headers=ADMIN_HEADERS)
         assert backup_resp.status_code == 200

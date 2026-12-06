@@ -594,7 +594,25 @@ def _evaluate_material(
                 f"{mat_id} 內部牌號包含不同加工型態（{', '.join(forms)}），選材時不可混用成型條件。"
             )
 
-    if confirmed_count == 0:
+    non_food_industrial = {"RPP", "ABS", "PA6", "PA66", "PBT", "POM"}
+    food_contact_blocked = bool(parsed.get("food_packaging") and str(mat_id).upper() in non_food_industrial)
+    if food_contact_blocked:
+        score = 0.0
+        suitability_status = "Blocked — Food-Contact Policy Violation"
+        material_warnings.insert(
+            0,
+            f"{mat_id} 目前資料庫牌號為工業級且未具備食品接觸（FDA/EFSA）認證，於食品接觸情境下已強制歸零並封鎖推薦。",
+        )
+        unmet_or_missing.append(
+            {
+                "property_key": "food_contact_compliance",
+                "label": "Food-Contact Compliance (食品接觸法規合規)",
+                "category": "regulatory",
+                "status": "Unmet",
+                "message": f"{mat_id} 缺乏食品接觸認證，不適用於直接食品接觸情境，已強制歸零並封鎖。",
+            }
+        )
+    elif confirmed_count == 0:
         suitability_status = "Insufficient Data — Verification Required"
     elif any(item["status"] in {"Missing", "Unverified", "AI Estimated", "Unmet"} for item in unmet_or_missing):
         suitability_status = "Partial Match — Missing / Unverified Items"
@@ -736,8 +754,18 @@ def _build_deterministic_report(
                 lines.append(f"  - [{u['status']}] `{u['property_key']}`：{u['message']}")
         lines.append("")
 
-    if engineering_warnings:
-        lines.append("### 2. 工程風險與加工型態差異警告")
+    has_missing_or_extreme = bool(engineering_warnings) or any(
+        rec.get("unmet_or_missing_criteria") for rec in recommendations
+    )
+    if has_missing_or_extreme:
+        lines.append("### 2. 缺漏物性、極端工況限制與查證／補件指引")
+        lines.append(
+            "- **風險限制說明**：當關鍵物性標示為 `Missing`、`Unverified` 或 `AI Estimated`，或查詢涉及高溫／滅菌／化學／食品等嚴苛條件時，"
+            "現有資料庫尚不足以單獨確認長期合規與安全邊界，不可將缺漏欄位視為已通過或自行推估數值。"
+        )
+        lines.append(
+            "- **查證與補件建議**：請核對目標商用牌號的原廠 TDS、安全資料表（SDS）或法規合規證明，並至「材料詳情」或「人工審核中心」提交補件與實測資料後重新評估。"
+        )
         for warn in engineering_warnings:
             lines.append(f"- {warn}")
         lines.append("")
@@ -798,6 +826,7 @@ def _build_ollama_prompt(
         "3. 遇到狀態為 Missing、Unverified 或 AI Estimated 的欄位，必須明確警告「尚未確認，建議補充實測或人工審核」。\n"
         "4. 若有加工型態差異或缺乏牌號警告（engineering_warnings），必須明確列出。\n"
         "5. 請區分「實測物性」與「建議加工條件（recommended_processing_conditions）」。\n"
+        "6. 遇到缺漏物性或極端工況時，必須清楚說明風險限制（不可視為已合規或自行推估數值），並引導使用者查證原廠 TDS 或前往提交補件與人工審核。\n"
         f"6. 文末必須固定附上：「{DISCLAIMER_TEXT}」。\n\n"
         f"SQLite 檢索資料：\n{grounded_json}\n"
     )
@@ -861,6 +890,16 @@ def recommend_materials(
         _evaluate_material(mat, parsed, observed_keys)
         for mat in materials_data
     ]
+# Guard against empty or symbol-only queries producing misleading scores
+    has_meaningful_query = bool(re.search(r"[0-9A-Za-z\u4e00-\u9fff]", str(query or "")))
+    if not has_meaningful_query:
+        for item in evaluations:
+            item["score"] = 0.0
+            warnings_list = item.setdefault("warnings", [])
+            msg = "查詢內容缺少有效文字或工況關鍵字，已將推薦分數歸零以避免誤判。"
+            if msg not in warnings_list:
+                warnings_list.insert(0, msg)
+
     evaluations.sort(
         key=lambda item: (item["score"], item["confirmed_property_count"]),
         reverse=True,

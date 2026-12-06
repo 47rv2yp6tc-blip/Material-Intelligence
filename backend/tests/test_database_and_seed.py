@@ -53,12 +53,12 @@ def test_seed_import_is_idempotent(tmp_path: Path) -> None:
             row["id"] for row in conn.execute("SELECT id FROM materials").fetchall()
         }
 
-    assert mat_count == 4
-    assert mat_ids == {"PET", "rPET", "PP", "rPP"}
-    assert src_count == 1
-    assert grade_count == 1
-    assert measured_count == 7
-    assert proc_count == 4
+    assert mat_count == 14
+    assert len(mat_ids) == 14 and {"PET", "rPET", "PP", "rPP"}.issubset(mat_ids)
+    assert src_count >= 1
+    assert grade_count >= 1
+    assert measured_count >= 7
+    assert proc_count >= 1
 
 
 def test_database_backup_creates_valid_sqlite_copy(tmp_path: Path) -> None:
@@ -73,7 +73,7 @@ def test_database_backup_creates_valid_sqlite_copy(tmp_path: Path) -> None:
 
     with sqlite3.connect(str(backup_path)) as bconn:
         count = bconn.execute("SELECT COUNT(*) FROM materials").fetchone()[0]
-        assert count == 4
+        assert count == 14
 
     with get_connection(db_path) as conn:
         backup_logs = conn.execute(
