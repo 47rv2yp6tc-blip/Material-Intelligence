@@ -111,10 +111,25 @@ def _build_per_material_ai_analysis(mat: dict, query: str, status: str, rational
     if domains["mech"] and cid in {"PA66", "PA6", "POM", "PBT", "PEEK", "PC"}:
         fit_l.append("【高負載結構加分】高抗張強度、剛性與抗疲勞性可承受長期機械應力與摩擦。")
 
-    badge = f"（匹配領域：{'・'.join(active_domains)}）" if active_domains else ""
-    verdict = f"【紅燈禁用】觸發確定性安全護欄強制排除（0 分）{badge}" if status == "blocked" else (
-        f"【綠燈合規】符合嚴格法規與原廠 TDS 邊界{badge}" if (domains["food"] or domains["infant"] or domains["medical"]) else f"【條件通過】符合多工況物性邊界{badge}"
-    )
+    if status == "blocked":
+        badge = f"（不符／排除工況：{'・'.join(active_domains)}）" if active_domains else ""
+        r_text = str(rationale or "")
+        is_regulatory_block = (
+            cid in {"RPP", "PC"}
+            or any(k in r_text for k in ("法規", "食安", "PROHIBITED", "禁用", "禁止"))
+        )
+        verdict = (
+            f"【法規紅燈禁用】觸發確定性合規護欄強制排除（0 分）{badge}"
+            if is_regulatory_block
+            else f"【工況邊界排除】未達熱力學／工況邊界已排除（0 分）{badge}"
+        )
+    else:
+        badge = f"（匹配領域：{'・'.join(active_domains)}）" if active_domains else ""
+        verdict = (
+            f"【綠燈合規】符合嚴格法規與原廠 TDS 邊界{badge}"
+            if (domains["food"] or domains["infant"] or domains["medical"])
+            else f"【條件通過】符合多工況物性邊界{badge}"
+        )
     return {"matched_domains": active_domains, "scenario_fit": " ".join(fit_l), "engineering_risk": " ".join(risk_l), "processing_tip": " ".join(proc_l), "compliance_verdict": verdict}
 
 def _load_materials() -> list[dict[str, Any]]:
@@ -562,8 +577,14 @@ def _enforce_zero_hallucination_guardrails(
             mid = rec["material_id"]
             tag = f"（{mid}）"
             if not any(tag in rf or f"({mid})" in rf for rf in red_flags):
-                clean_msg = rec["rationale"].replace("【", "").replace("】", "：")
-                red_flags.append(f"紅燈攔截（{mid}）— {clean_msg}")
+                raw_rat = str(rec.get("rationale") or "")
+                is_reg = (
+                    mid.upper() in {"RPP", "PC"}
+                    or any(k in raw_rat for k in ("法規", "食安", "PROHIBITED", "禁用", "禁止"))
+                )
+                clean_msg = raw_rat.replace("【", "").replace("】", "：")
+                prefix = "紅燈攔截" if is_reg else "工況邊界排除"
+                red_flags.append(f"{prefix}（{mid}）— {clean_msg}")
 
     safe_recs.sort(key=lambda r: (r["status"] == "blocked", -r["score"]))
 

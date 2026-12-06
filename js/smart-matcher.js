@@ -569,8 +569,18 @@
     if (d.optical) { if (["PMMA","PC","PET","RPET"].includes(cid)) fL.push("【高透明光學加分】高透光率與清澈外觀展示效果佳。"); else rL.push("【透明度限制】高結晶本色呈半透明或不透明乳白。"); }
     if (d.mech && ["PA66","PA6","POM","PBT","PEEK","PC"].includes(cid)) fL.push("【高負載結構加分】高抗張強度與抗疲勞性可承受長期機械應力。");
 
-    const badge = active.length ? `（匹配領域：${active.join("・")}）` : "";
-    const compliance_verdict = isBlocked ? `【紅燈禁用】觸發確定性安全護欄強制排除（0 分）${badge}` : ((d.food || d.infant || d.medical) ? `【綠燈合規】符合嚴格法規與原廠 TDS 邊界${badge}` : `【條件通過】符合多工況物性邊界${badge}`);
+    const badge = isBlocked
+      ? (active.length ? `（不符／排除工況：${active.join("・")}）` : "")
+      : (active.length ? `（匹配領域：${active.join("・")}）` : "");
+    const ratText = String(rationale || "");
+    const isRegBlock = ["RPP", "PC"].includes(cid) || ["法規", "食安", "PROHIBITED", "禁用", "禁止"].some((k) => ratText.includes(k));
+    const compliance_verdict = isBlocked
+      ? (isRegBlock
+          ? `【法規紅燈禁用】觸發確定性合規護欄強制排除（0 分）${badge}`
+          : `【工況邊界排除】未達熱力學／工況邊界已排除（0 分）${badge}`)
+      : ((d.food || d.infant || d.medical)
+          ? `【綠燈合規】符合嚴格法規與原廠 TDS 邊界${badge}`
+          : `【條件通過】符合多工況物性邊界${badge}`);
     return { matched_domains: active, scenario_fit: fL.join(" "), engineering_risk: rL.join(" "), processing_tip: pL.join(" "), compliance_verdict };
   };
 
