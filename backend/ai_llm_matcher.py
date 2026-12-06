@@ -357,8 +357,8 @@ def _enforce_zero_hallucination_guardrails(
         # === 全方位多維度確定性風險護欄（含否定語境過濾，防止「非食品／非醫療／不需消毒」誤殺）===
         q_raw = str(query or "").lower()
         q_pos = re.sub(
-            r"(?:非|不是|不接觸|無|免|不需|不用|無需|non[-\s]?|not\s+(?:for\s+)?)"
-            r"(?:食品接觸|食品|食安|餐具|奶瓶|醫療器材|醫療|醫材|嬰幼兒|嬰兒|蒸氣消毒|高溫消毒|高溫滅菌|蒸氣|消毒|滅菌|高溫|沸水|阻燃|防火|food|medical|infant|baby|steriliz\w*|flame)+",
+            r"(?:非|不是|不接觸|不涉及|無|免|不需|不用|無需|不要|沒有|non[-\s]?|not\s+(?:for\s+)?|no\s+|without\s+)"
+            r"(?:食品接觸|食品|食安|餐具|奶瓶|醫療器材|醫療|醫材|嬰幼兒|嬰兒|蒸氣消毒|高溫消毒|高溫滅菌|蒸氣|消毒|滅菌|高溫|沸水|阻燃|防火|紫外線|戶外|food|medical|infant|baby|steriliz\w*|flame|uv|outdoor)+",
             " ",
             q_raw,
         )
@@ -481,6 +481,21 @@ def _enforce_zero_hallucination_guardrails(
             status = "blocked"
             score = 0
             rationale = block_reason
+        elif status == "blocked":
+            score = 0
+            has_reg_signal = (
+                (cid_upper == "RPP" and (is_food_contact or is_infant_product or is_medical_contact))
+                or (cid_upper == "PC" and is_infant_product)
+                or any(k in rationale for k in ("法規", "食安", "醫材", "PROHIBITED", "禁用", "禁止"))
+            )
+            if not has_reg_signal:
+                cleaned_rat = rationale.lstrip("【").replace("【", "").replace("】", "：").strip()
+                if not cleaned_rat.startswith("工況與物性邊界排除"):
+                    rationale = (
+                        f"【工況與物性邊界排除】{cleaned_rat}"
+                        if cleaned_rat
+                        else f"【工況與物性邊界排除】{canonical_id} 未符合本工況之物性或製程邊界要求，已排除。"
+                    )
 
         clean_warnings = [str(w) for w in (item.get("missing_warnings") or []) if w]
         for gr in (mat.get("grade_records") or []):
@@ -545,7 +560,7 @@ def _enforce_zero_hallucination_guardrails(
          "【法規與食安紅燈攔截】聚碳酸酯（PC）具雙酚 A（BPA）溶出風險，依台灣 TFDA 與歐盟規範禁止用於嬰幼兒奶瓶，已強制排除。"),
         ("PLA", (is_sterilize_or_hot or is_infant_product), "HDT 55°C｜耐熱不足無法蒸氣消毒",
          "【熱力學工況紅燈攔截】聚乳酸（PLA）熱變形溫度（HDT）僅約 55°C，無法承受沸水或蒸氣高溫消毒（>100°C），已強制排除。"),
-        ("POM", (is_food_contact and any(k in q_pos for k in ("酸", "飲料", "果汁", "碳酸", "acid", "juice", "soda"))), "不耐酸性介質｜高溫弱酸有甲醛釋出風險",
+        ("POM", (is_food_contact and any(k in q_pos for k in ("弱酸", "強酸", "酸性", "酸飲", "飲料", "果汁", "碳酸", "acid", "juice", "soda"))), "不耐酸性介質｜高溫弱酸有甲醛釋出風險",
          "【化學與食安紅燈攔截】聚甲醛（POM）於高溫與弱酸飲料環境下易發生酸催化水解並釋出甲醛，嚴禁作為熱水清洗與酸性飲料容器，已強制排除。"),
     ]
     for trap_id, cond, spec_hint, trap_rat in auto_traps:
@@ -579,7 +594,8 @@ def _enforce_zero_hallucination_guardrails(
             if not any(tag in rf or f"({mid})" in rf for rf in red_flags):
                 raw_rat = str(rec.get("rationale") or "")
                 is_reg = (
-                    mid.upper() in {"RPP", "PC"}
+                    (mid.upper() == "RPP" and (is_food_contact or is_infant_product or is_medical_contact))
+                    or (mid.upper() == "PC" and is_infant_product)
                     or any(k in raw_rat for k in ("法規", "食安", "PROHIBITED", "禁用", "禁止"))
                 )
                 clean_msg = raw_rat.replace("【", "").replace("】", "：")
@@ -588,9 +604,20 @@ def _enforce_zero_hallucination_guardrails(
 
     safe_recs.sort(key=lambda r: (r["status"] == "blocked", -r["score"]))
 
+    raw_summary = str(llm_data.get("engineering_summary") or "")
+    _semi_repl = "半結晶工程塑膠（依牌號與工況而定）"
+    normalized_summary = raw_summary
+    for _variant in (
+        "無定形或半結晶性", "非結晶或半結晶性",
+        "無定形或半結晶", "非結晶或半結晶",
+        "無定形／半結晶", "非結晶／半結晶",
+        "無定形及半結晶", "非結晶及半結晶",
+    ):
+        normalized_summary = normalized_summary.replace(_variant, _semi_repl)
+
     return {
         "interpreted_requirements": [str(x) for x in (llm_data.get("interpreted_requirements") or []) if x],
-        "engineering_summary": str(llm_data.get("engineering_summary") or ""),
+        "engineering_summary": normalized_summary,
         "red_flags": red_flags,
         "recommendations": safe_recs,
     }
@@ -722,7 +749,7 @@ async def ai_match_materials(payload: AIMatchRequest) -> dict[str, Any]:
         "2. NEVER estimate any property marked MISSING; note it in missing_warnings if relevant.\n"
         "3. Infer implicit requirements (dishwasher -> heat/hydrolysis/FDA; drop-resistant -> notched impact; electronics -> UL94 V-0).\n"
         "4. If food/beverage/tableware contact is implied, ALWAYS mark rPP as status='blocked', score=0, and warn in red_flags. If acidic beverage (弱酸/果汁/碳酸) + hot water is implied, mark POM as status='blocked' (acid hydrolysis / formaldehyde release risk) and prioritize food-grade PP and HDPE.\n"
-        "5. If query has Chinese, reply strictly in Taiwan Traditional Chinese (台灣繁體中文，嚴禁出現任何簡體中文字符), else English. Keep rationale concise (1-2 sentences).\n"
+        "5. If query has Chinese, reply strictly in Taiwan Traditional Chinese (台灣繁體中文，嚴禁出現任何簡體中文字符), else English. Keep rationale concise (1-2 sentences). Distinguish regulatory/compliance bans from thermal/engineering/property boundary mismatches (never label a pure property/process mismatch as a regulatory ban, and do not describe semi-crystalline engineering plastics like PEEK/PBT/PET as amorphous).\n"
         "6. Output STRICT JSON matching this exact example structure:\n"
         '{"interpreted_requirements":["耐熱100°C以上","食品接觸合規"],"engineering_summary":"建議採用耐高溫食品級材料。",'
         '"red_flags":["法規紅燈：rPP 禁止用於食品接觸"],"recommendations":['

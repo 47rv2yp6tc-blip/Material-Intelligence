@@ -416,7 +416,7 @@
       if (id) dbMap[id] = m;
     });
 
-    const qPos = String(query || "").toLowerCase().replace(/(?:非|不是|不接觸|無|免|不需|不用|無需|non[-\s]?|not\s+(?:for\s+)?)(?:食品接觸|食品|食安|餐具|奶瓶|醫療器材|醫療|醫材|嬰幼兒|嬰兒|蒸氣消毒|高溫消毒|高溫滅菌|蒸氣|消毒|滅菌|高溫|沸水|阻燃|防火|戶外|紫外線|food|medical|infant|baby|steriliz\w*|flame|uv)+/g, " ");
+    const qPos = String(query || "").toLowerCase().replace(/(?:非|不是|不接觸|不涉及|無|免|不需|不用|無需|不要|沒有|non[-\s]?|not\s+(?:for\s+)?|no\s+|without\s+)(?:食品接觸|食品|食安|餐具|奶瓶|醫療器材|醫療|醫材|嬰幼兒|嬰兒|蒸氣消毒|高溫消毒|高溫滅菌|蒸氣|消毒|滅菌|高溫|沸水|阻燃|防火|紫外線|戶外|food|medical|infant|baby|steriliz\w*|flame|uv|outdoor)+/g, " ");
     const d = {
       food: /(食品|食安|餐具|容器|水壺|吸管|飲料|冰淇淋|便當|保鮮|弱酸|果汁|碳酸|food|beverage|bottle|tableware|container|fda)/.test(qPos),
       infant: /(嬰兒|嬰幼兒|奶瓶|奶嘴|寶寶|學飲杯|兒童餐具|infant|baby|toddler|bpa)/.test(qPos),
@@ -572,8 +572,12 @@
     const badge = isBlocked
       ? (active.length ? `（不符／排除工況：${active.join("・")}）` : "")
       : (active.length ? `（匹配領域：${active.join("・")}）` : "");
-    const ratText = String(rationale || "");
-    const isRegBlock = ["RPP", "PC"].includes(cid) || ["法規", "食安", "PROHIBITED", "禁用", "禁止"].some((k) => ratText.includes(k));
+    const ratText = String((mat && (mat.rationale || mat.reason)) || "");
+    const isRegBlock = (
+      (cid === "RPP" && (d.food || d.infant || d.medical))
+      || (cid === "PC" && d.infant)
+      || ["法規", "食安", "PROHIBITED", "禁用", "禁止"].some((k) => ratText.includes(k))
+    );
     const compliance_verdict = isBlocked
       ? (isRegBlock
           ? `【法規紅燈禁用】觸發確定性合規護欄強制排除（0 分）${badge}`
@@ -589,7 +593,14 @@
       const isBlocked = Boolean(rec && (rec.status === "blocked" || rec.blocked === true || Number(rec.score) === 0));
       const domQuery = (typeof document !== "undefined" && document.getElementById("aiQueryInput")) ? document.getElementById("aiQueryInput").value : "";
       const specsStr = formatSpecsValue(rec && (rec.key_specs || rec.specs || rec.properties));
-      const a = (rec && rec.ai_analysis && rec.ai_analysis.scenario_fit) ? rec.ai_analysis : window.buildPerMaterialAiAnalysis(rec, fallbackQuery || domQuery || "", isBlocked, specsStr);
+      const fallbackA = window.buildPerMaterialAiAnalysis(rec, fallbackQuery || domQuery || "", isBlocked, specsStr);
+      const rawA = (rec && rec.ai_analysis && typeof rec.ai_analysis === "object") ? rec.ai_analysis : {};
+      const a = {
+        scenario_fit: rawA.scenario_fit || fallbackA.scenario_fit,
+        engineering_risk: rawA.engineering_risk || fallbackA.engineering_risk,
+        processing_tip: rawA.processing_tip || fallbackA.processing_tip,
+        compliance_verdict: rawA.compliance_verdict || fallbackA.compliance_verdict,
+      };
       const cid = extractMaterialIdFromObj(rec);
       const cardBg = isBlocked ? "linear-gradient(135deg, #16090d 0%, #1f1116 100%)" : "linear-gradient(135deg, #090d16 0%, #111827 100%)";
       const cardBorder = isBlocked ? "rgba(248,113,113,0.55)" : "rgba(56,189,248,0.42)";
